@@ -15,23 +15,23 @@
   function el(tag, css, text) { var n = document.createElement(tag); for (var k in css) n.style[k] = css[k]; if (text) n.textContent = text; return n; }
   var msg, btn;
   function setMode() {
-    if (apk && android) { msg.textContent = "יש ל־" + name + " אפליקציה לאנדרואיד"; btn.textContent = "הורדה"; btn.hidden = false; }
-    else if (deferred) { msg.textContent = "אפשר להתקין את " + name + " כאפליקציה בטלפון"; btn.hidden = false; }
-    else if (ios) { msg.textContent = "להוספה כאפליקציה: לוחצים על כפתור השיתוף (ריבוע עם חץ למעלה) ואז \"הוספה למסך הבית\""; btn.hidden = true; }
-    else { msg.textContent = "להוספה כאפליקציה: בתפריט הדפדפן ⋮ בוחרים \"הוספה למסך הבית\""; btn.hidden = true; }
+    if (apk && android) { msg.textContent = name + " has an Android app"; btn.textContent = "Download"; btn.hidden = false; }
+    else if (deferred) { msg.textContent = "You can install " + name + " as an app on your phone"; btn.hidden = false; }
+    else if (ios) { msg.textContent = "To add it as an app: tap the share button (a square with an arrow up), then \"Add to Home Screen\""; btn.hidden = true; }
+    else { msg.textContent = "To add it as an app: in the browser menu ⋮ choose \"Add to Home Screen\""; btn.hidden = true; }
   }
   function hide() { if (bar) bar.remove(); bar = null; }
   function maybeShow() {
     if (bar || standalone || snoozed || !phone || !document.body) return;
     bar = el("div", { position: "fixed", insetInline: "10px", bottom: "calc(10px + env(safe-area-inset-bottom))", zIndex: "2147483000", display: "flex", alignItems: "center", gap: "10px", padding: "10px 12px", borderRadius: "14px", background: "#fff", color: "#13201B", boxShadow: "0 6px 24px rgba(0,0,0,.18)", border: "1px solid #DCE3DF", font: "600 14px/1.35 system-ui,-apple-system,'Segoe UI',Arial,sans-serif", direction: "rtl" });
-    bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "התקנת האפליקציה");
+    bar.setAttribute("role", "region"); bar.setAttribute("aria-label", "Install the app");
     var icon = el("span", { flex: "none", width: "34px", height: "34px", borderRadius: "9px", background: color, color: "#fff", display: "grid", placeItems: "center", fontSize: "18px" }, "⇩");
     msg = el("span", { flex: "1" });
-    btn = el("button", { flex: "none", border: "0", borderRadius: "10px", padding: "9px 14px", background: color, color: "#fff", font: "inherit", cursor: "pointer" }, "התקנה");
+    btn = el("button", { flex: "none", border: "0", borderRadius: "10px", padding: "9px 14px", background: color, color: "#fff", font: "inherit", cursor: "pointer" }, "Install");
     btn.type = "button";
     btn.onclick = function () { if (apk && android) { location.href = apk; return; } if (!deferred) return; deferred.prompt(); deferred.userChoice.then(function (c) { deferred = null; if (c && c.outcome === "accepted") hide(); else setMode(); }); };
     var x = el("button", { flex: "none", border: "0", background: "transparent", color: "#5C6B65", fontSize: "22px", lineHeight: "1", padding: "4px 6px", cursor: "pointer" }, "×");
-    x.type = "button"; x.setAttribute("aria-label", "סגירה");
+    x.type = "button"; x.setAttribute("aria-label", "Close");
     x.onclick = function () { try { localStorage.setItem(KEY, String(Date.now() + 30 * 864e5)); } catch (e) {} snoozed = true; hide(); };
     bar.append(icon, msg, btn, x); setMode(); document.body.appendChild(bar);
     // In a game, keep the bar to the menu screen: it goes away when the flight starts.

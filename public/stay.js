@@ -1,5 +1,5 @@
 /* HaniaTravel: the "where to stay" map. The best area as a circle, walking lines with minutes to what the family asked for,
-   the hotels numbered as in the list. MapLibre (vendored) on OpenFreeMap, Hebrew labels where the map has them. */
+   the hotels numbered as in the list. MapLibre (vendored) on OpenFreeMap, English labels where the map has them. */
 (function () {
   'use strict';
   var STYLE = 'https://tiles.openfreemap.org/styles/liberty', LIB = '/vendor/maplibre/maplibre-gl.mjs', CSS = '/vendor/maplibre/maplibre-gl.css', RTL = '/vendor/maplibre/mapbox-gl-rtl-text.js';
@@ -46,17 +46,17 @@
     if (cur && cur.box === box && cur.key === opt.key) return;
     if (cur) { try { cur.map.remove(); } catch (e) {} cur = null; }
     css();
-    box.innerHTML = '<div class="st-load">טוען מפה…</div>';
-    if (!webgl()) { box.querySelector('.st-load').textContent = 'המכשיר הזה לא מציג מפות, אבל הרשימה למטה מלאה.'; return; }
+    box.innerHTML = '<div class="st-load">Loading map…</div>';
+    if (!webgl()) { box.querySelector('.st-load').textContent = 'This device cannot show maps, but the list below is complete.'; return; }
     var best = res.best, slot = { box: box, key: opt.key, map: null };
     cur = slot;
     lib().then(function (ml) {
       if (cur !== slot || !box.isConnected) return;
       if (!rtl) { rtl = true; try { var r = ml.setRTLTextPlugin(RTL, false); if (r && r.catch) r.catch(function () {}); } catch (e) {} }
-      var map = new ml.Map({ container: box, style: STYLE, center: [best.lo, best.la], zoom: 11.5, attributionControl: { compact: true }, cooperativeGestures: true, fadeDuration: 0, locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl וגלגלת להגדלת המפה', 'CooperativeGesturesHandler.MacHelpText': '⌘ וגלגלת להגדלת המפה', 'CooperativeGesturesHandler.MobileHelpText': 'שתי אצבעות להזזת המפה', 'NavigationControl.ZoomIn': 'הגדלה', 'NavigationControl.ZoomOut': 'הקטנה' } });
+      var map = new ml.Map({ container: box, style: STYLE, center: [best.lo, best.la], zoom: 11.5, attributionControl: { compact: true }, cooperativeGestures: true, fadeDuration: 0, locale: { 'CooperativeGesturesHandler.WindowsHelpText': 'Ctrl + scroll to zoom the map', 'CooperativeGesturesHandler.MacHelpText': '⌘ + scroll to zoom the map', 'CooperativeGesturesHandler.MobileHelpText': 'Use two fingers to move the map', 'NavigationControl.ZoomIn': 'Zoom in', 'NavigationControl.ZoomOut': 'Zoom out' } });
       slot.map = map;
       map.addControl(new ml.NavigationControl({ showCompass: false }), 'top-left');
-      map.on('error', function () { if (!map.isStyleLoaded()) { var l = box.querySelector('.st-load'); if (l) l.textContent = 'המפה לא נטענה כרגע. הרשימה למטה מלאה.'; } });
+      map.on('error', function () { if (!map.isStyleLoaded()) { var l = box.querySelector('.st-load'); if (l) l.textContent = 'The map did not load right now. The list below is complete.'; } });
       map.on('style.load', function () {
         var ld = box.querySelector('.st-load'); if (ld) ld.remove();
         map.getStyle().layers.forEach(function (l) {
@@ -78,12 +78,12 @@
             if (n.d < 1.3) bounds.extend([n.p.lo, n.p.la]);
             lines.push({ type: 'Feature', geometry: { type: 'LineString', coordinates: [[best.lo, best.la], [n.p.lo, n.p.la]] }, properties: {} });
             var h = (res.here || []).filter(function (x) { return x.k === g.key; })[0];
-            if (h && n.d > 0.08) mk(el('st-min', esc(g.icon || '') + ' ' + h.min + ' דק׳', 'הליכה ל' + n.p.n), [(best.lo + n.p.lo) / 2, (best.la + n.p.la) / 2]);
+            if (h && n.d > 0.08) mk(el('st-min', esc(g.icon || '') + ' ' + h.min + ' min', 'Walk to ' + n.p.n), [(best.lo + n.p.lo) / 2, (best.la + n.p.la) / 2]);
           }
         });
         map.addSource('st-walk', { type: 'geojson', data: { type: 'FeatureCollection', features: lines } });
         map.addLayer({ id: 'st-walk', type: 'line', source: 'st-walk', layout: { 'line-cap': 'round' }, paint: { 'line-color': '#0E1E33', 'line-width': 2.5, 'line-dasharray': [0.5, 1.6], 'line-opacity': 0.8 } });
-        mk(el('st-best', '', 'האזור הכי נוח'), [best.lo, best.la]);
+        mk(el('st-best', '', 'The most convenient area'), [best.lo, best.la]);
         var pins = [];
         (res.hotels || []).forEach(function (h, i) {
           var p = el('st-pin' + (still() ? '' : ' st-drop'), '<i><b>' + (i + 1) + '</b></i>', (i + 1) + '. ' + h.n);
@@ -97,7 +97,7 @@
         var fit = function () { map.fitBounds(bounds, { padding: { top: 40, bottom: 30, left: 40, right: 40 }, maxZoom: 16, duration: still() ? 0 : 1800 }); };
         if (still()) fit(); else setTimeout(fit, 250);
       });
-    }, function () { var l = box.querySelector('.st-load'); if (l) l.textContent = 'המפה לא נטענה כרגע. הרשימה למטה מלאה.'; });
+    }, function () { var l = box.querySelector('.st-load'); if (l) l.textContent = 'The map did not load right now. The list below is complete.'; });
   }
   function mark(i) { if (cur && cur.pins) cur.pins.forEach(function (p, j) { p.classList.toggle('on', j === i); }); }
   window.HaniaStay = { draw: draw, mark: mark };

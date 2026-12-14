@@ -49,19 +49,19 @@ const dayDiff = (a, b) => Math.round((Date.parse(a + 'T12:00:00Z') - Date.parse(
 // The one reminder this trip should get now, if any. trip: {dest, abroad, date, nights, days: [[names]], camOk}
 export function dueMessage(trip, now, sent = [], rainTomorrow = false) {
   if (!trip || !/^\d{4}-\d{2}-\d{2}$/.test(trip.date || '')) return null;
-  const off = dayDiff(now.day, trip.date), n = Math.max(1, Math.min(14, +trip.nights || 1)), dest = String(trip.dest || 'היעד').slice(0, 40), h = now.hour;
+  const off = dayDiff(now.day, trip.date), n = Math.max(1, Math.min(14, +trip.nights || 1)), dest = String(trip.dest || 'your destination').slice(0, 40), h = now.hour;
   const out = (key, title, body, url) => (sent.includes(key) ? null : { key, title, body, url });
-  if (off === -3 && h >= 10 && !trip.camOk) return out('cam', 'עוד 3 ימים ל' + dest, 'כדי שבסוף הטיול ייצא סרטון עם שמות המקומות, הפעילו שמירת מיקום בהגדרות המצלמה. ההוראות באפליקציה.', '/#camera');
-  if (off === -1 && h >= 18) return out('pre', trip.abroad ? 'מחר טסים ל' + dest : 'מחר יוצאים ל' + dest, trip.abroad && trip.booked ? 'צ׳ק אין, כרטיסי עלייה ושעת היציאה מהבית מחכים באפליקציה.' : trip.abroad ? 'יש לכם הכנות אחרונות לטיול. שעת היציאה מהבית והדברים לארוז מחכים באפליקציה.' : 'שעת היציאה ורשימת הציוד מחכים באפליקציה.', '/#leave');
+  if (off === -3 && h >= 10 && !trip.camOk) return out('cam', '3 days until ' + dest, 'So the trip video can show place names, turn on location saving in your camera settings. Instructions are in the app.', '/#camera');
+  if (off === -1 && h >= 18) return out('pre', trip.abroad ? 'You fly to ' + dest + ' tomorrow' : 'You leave for ' + dest + ' tomorrow', trip.abroad && trip.booked ? 'Check-in, boarding passes and your time to leave home are waiting in the app.' : trip.abroad ? 'You have last preparations for the trip. Your time to leave home and the packing list are waiting in the app.' : 'Your time to leave and the packing list are waiting in the app.', '/#leave');
   if (off >= 0 && off < n && h >= 20) {
     const next = ((trip.days || [])[off + 1] || []).filter(Boolean).slice(0, 2);
-    return out('night' + off, 'מחר ב' + dest + ', יום ' + (off + 2), (rainTomorrow ? 'צפוי גשם מחר. במסלול יש אפשרות עם יותר מקומות סגורים. ' : next.length ? 'מתחילים ב' + next.join(' ואחר כך ') + '. ' : '') + 'והתמונות של היום נשמרות בגלריה לסרטון בסוף הטיול.', '/#plan');
+    return out('night' + off, 'Tomorrow in ' + dest + ', day ' + (off + 2), (rainTomorrow ? 'Rain is expected tomorrow. The route has an option with more indoor places. ' : next.length ? 'Start with ' + next.join(' and then ') + '. ' : '') + 'Today’s photos stay in your gallery for the trip video at the end.', '/#plan');
   }
   if (off === n && trip.abroad && trip.retDep) {
     const [rh, rm] = trip.retDep.split(':').map(Number), leave = rh * 60 + rm - 240, at = Math.max(5, Math.floor(leave / 60) - 2);
-    if (h >= at) { const lt = Math.max(0, leave); return out('ret', 'היום חוזרים הביתה', 'הטיסה ב-' + trip.retDep + '. כדאי לצאת לשדה בסביבות ' + String(Math.floor(lt / 60)).padStart(2, '0') + ':' + String(lt % 60).padStart(2, '0') + ' ולבדוק עיכובים לפני היציאה.', '/#flight'); }
+    if (h >= at) { const lt = Math.max(0, leave); return out('ret', 'Heading home today', 'Your flight is at ' + trip.retDep + '. Best to leave for the airport around ' + String(Math.floor(lt / 60)).padStart(2, '0') + ':' + String(lt % 60).padStart(2, '0') + ' and check for delays before you go.', '/#flight'); }
   }
-  if (off === n + 1 && h >= 11) return out('video', 'איך היה ב' + dest + '?', 'הכינו סרטון קצר מהתמונות שצילמתם, עם המפה והמקומות, ושלחו למשפחה ולחברים.', '/lab/video.html');
+  if (off === n + 1 && h >= 11) return out('video', 'How was ' + dest + '?', 'Make a short video from the photos you took, with the map and the places, and send it to family and friends.', '/lab/video.html');
   return null;
 }
 

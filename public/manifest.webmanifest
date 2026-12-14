@@ -1,9 +1,9 @@
 {
   "name": "HaniaTravel",
   "short_name": "HaniaTravel",
-  "description": "תכנון וליווי של טיול משפחתי, מהדלת בבית ועד החזרה.",
-  "lang": "he",
-  "dir": "rtl",
+  "description": "Family trip planning and guidance, from your front door to the way home.",
+  "lang": "en",
+  "dir": "ltr",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",

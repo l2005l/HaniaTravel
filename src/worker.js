@@ -1,13 +1,11 @@
-import { getAccount, linkAccount, unlinkAccount, accountSummary, summaryPreflight } from './account.js';
 import { DESTLIST, destKey } from './destlist.js';
 import { okEndpoint, vapid, wake, subId, ilNow, dueMessage, cleanTrip, placeOn } from './push.js';
-import { listAlerts, createAlert, deleteAlert, syncEndpoint, runAlerts, takeAlertMessage } from './alerts.js';
 import { destPage, indexPage, sitemap } from './pages.js';
 import { photosApi, imgApi } from './photos.js';
 import { postStay } from './stay.js';
 // HaniaTravel API. Every external data source is optional: without its key the
 // endpoint answers {available:false} and the app falls back to its own estimate.
-const TOPICS = ['תורים', 'עגלה', 'חום', 'מחיר', 'בטיחות', 'גיל', 'אוכל', 'כללי'];
+const TOPICS = ['Queues', 'Stroller', 'Heat', 'Price', 'Safety', 'Age', 'Food', 'General'];
 const DAY = 864e5;
 // Gemma 4 26B (MoE, ~4B active) uses ~7x fewer Workers AI neurons per trip than Llama 3.3 70B.
 // Gemma has no JSON mode, so its JSON is read from the text; if that fails, Llama answers in JSON mode.
@@ -132,7 +130,7 @@ async function postReport(req, env) {
   if (!dest || !place || !raw) return bad('missing');
   const recent = await env.DB.prepare('SELECT COUNT(*) AS c FROM reports WHERE device=? AND ts>?').bind(d, Date.now() - DAY).first();
   if (recent && recent.c >= 5) return json({ error: 'limit' }, 429);
-  const r = { kind: b.kind === 'warn' ? 'warn' : 'tip', topic: 'כללי', text: raw.slice(0, 160), minAge: null, maxAge: null };
+  const r = { kind: b.kind === 'warn' ? 'warn' : 'tip', topic: 'General', text: raw.slice(0, 160), minAge: null, maxAge: null };
   if (src === 'family') {
     const j = plain(await askJson(env, EXTRACT, JSON.stringify({ place, rating: str(b.rating, 10), feedback: raw })));
     if (j && j.skip) return json({ error: 'skip' }, 422);
@@ -276,7 +274,7 @@ async function getTrain(req, env, url) {
   if (await count(env, month) >= +(env.GOOGLE_MONTHLY_CAP || 4500)) return json({ available: false, reason: 'cap' });
   await bump(env, month);
   const body = { origin: faddr ? { address: faddr + ', Israel' } : { location: { latLng: { latitude: from[0], longitude: from[1] } } }, destination: { location: { latLng: { latitude: 32.0004, longitude: 34.8706 } } },
-    travelMode: 'TRANSIT', arrivalTime: new Date(arrive).toISOString(), transitPreferences: { allowedTravelModes: ['TRAIN', 'RAIL'] }, languageCode: 'he' };
+    travelMode: 'TRANSIT', arrivalTime: new Date(arrive).toISOString(), transitPreferences: { allowedTravelModes: ['TRAIN', 'RAIL'] }, languageCode: 'en' };
   try {
     const r = await fetch('https://routes.googleapis.com/directions/v2:computeRoutes', { method: 'POST', headers: { 'content-type': 'application/json', 'x-goog-api-key': env.GOOGLE_KEY, 'x-goog-fieldmask': 'routes.duration,routes.legs.steps.transitDetails' }, body: JSON.stringify(body) });
     const out = (r.ok && mapTrain(await r.json())) || { available: false, reason: r.ok ? 'no_train' : 'provider' };
@@ -330,23 +328,23 @@ export function cleanDest(r, hint = {}) {
   let at0 = r.at.filter(ok);
   if (has) { const close = at0.filter((x) => dist(x) < 250); at0 = close.length >= 3 ? close : at0.filter((x) => dist(x) < 700); }
   const at = at0.slice(0, 14).map((x) => ({ n: str(x.n, 80), en: str(x.en, 80), la: +x.la, lo: +x.lo, who: x.who === 'kids' || x.who === 'adults' ? x.who : 'all', min: +x.min || 0, a: +x.a || 0, c: +x.c || 0, rec: str(x.rec, 200), adv: x.adv ? 1 : 0, in: x.in ? 1 : 0, ai: true }));
-  // a real list: no repeated places, no two at the same spot, no generic stand-ins; a place name has to be in Hebrew
-  const GEN = /^(חנות|מסלול|מסעדה|מסעדת|בית קפה|קניון|שוק|מוזיאון|גן|חוף|פארק|אתר|מרכז)(\s\S+)?$/;
+  // a real list: no repeated places, no two at the same spot, no generic stand-ins; a place name has to be in English
+  const GEN = /^(shop|route|restaurant|cafe|mall|market|museum|garden|beach|park|site|center|centre)(\s\S+)?$/i;
   const seenN = new Set(), seenP = new Set(), uniq = [];
   for (const x of at) {
-    const nk = x.n.replace(/[\s׳'"״]/g, '').toLowerCase(), ek = (x.en || '').toLowerCase().replace(/\s/g, ''), pk = (+x.la).toFixed(3) + ',' + (+x.lo).toFixed(3);
-    if (seenN.has(nk) || (ek && seenN.has(ek)) || seenP.has(pk) || GEN.test(x.n) || !/[\u0590-\u05FF]/.test(x.n)) continue;
+    const nk = x.n.replace(/[\s'"’]/g, '').toLowerCase(), ek = (x.en || '').toLowerCase().replace(/\s/g, ''), pk = (+x.la).toFixed(3) + ',' + (+x.lo).toFixed(3);
+    if (seenN.has(nk) || (ek && seenN.has(ek)) || seenP.has(pk) || GEN.test(x.n) || /[\u0590-\u05FF]/.test(x.n)) continue;
     seenN.add(nk); if (ek) seenN.add(ek); seenP.add(pk); uniq.push(x);
   }
   if (uniq.length * 2 < at.length || uniq.length < 3) return null;
   at.length = 0; at.push(...uniq);
-  if (/[\u0370-\u03FF\u0400-\u04FF]/.test(String(r.n)) || !/[\u0590-\u05FF]/.test(String(r.n))) return null;
+  if (/[\u0370-\u03FF\u0400-\u04FF\u0590-\u05FF]/.test(String(r.n))) return null;
   if (at.length < 3) return null;
   const h = r.hotel || {}, pos = geo(h) ? h : geo(hint) ? hint : at[0];
   const tr = Array.isArray(r.tr) && r.tr.length === 3 ? [str(r.tr[0], 30), +r.tr[1] || 6, str(r.tr[2], 80)] : null;
   const code = hint.il ? '' : str(hint.code || r.code, 3).toUpperCase();
   return { n: str(r.n, 60), en: str(r.en || r.n, 60), code, abroad: hint.il ? 0 : code || hint.ab ? 1 : r.abroad ? 1 : 0, fl: +r.fl || 0, dur: +r.dur || 0, car: +r.car || 150, fuel: +r.fuel || 100, ai: true, v: 3, tr,
-    hotel: { n: str(h.n, 80) || 'מלון משפחתי במרכז העיר', la: +pos.la, lo: +pos.lo, p: +h.p || 500 }, at };
+    hotel: { n: str(h.n, 80) || 'Family hotel in the city center', la: +pos.la, lo: +pos.lo, p: +h.p || 500 }, at };
 }
 async function postDest(req, env, url, ctx) {
   const d = deviceOf(req); if (!d) return bad('device');
@@ -378,7 +376,7 @@ async function postDest(req, env, url, ctx) {
   return json({ dest: res.dest });
 }
 
-/* ---- destination search: the Aviasales city list, in Hebrew ---- */
+/* ---- destination search: the Aviasales city list, in English ---- */
 export function mapPlaces(list) {
   return (Array.isArray(list) ? list : []).filter((x) => x && x.name && /^[A-Z]{3}$/.test(x.code || '')).slice(0, 8)
     .map((x) => ({ name: str(x.name, 60), code: x.code, country: str(x.country_name, 60), la: num(x.coordinates && x.coordinates.lat), lo: num(x.coordinates && x.coordinates.lon) }));
@@ -392,7 +390,7 @@ async function getPlaces(req, env, url) {
     return { status: r.status, text, places: mapPlaces(list) };
   };
   try {
-    let a = await ask('he'); if (!a.places.length) a = await ask('en');
+    let a = await ask('en');
     if (url.searchParams.get('debug') === '1') return json({ status: a.status, sample: a.text.slice(0, 500) });
     const out = { places: a.places };
     if (out.places.length) await cachePut(env, 'pl2:' + q, out, 30 * DAY);
@@ -400,7 +398,7 @@ async function getPlaces(req, env, url) {
   } catch (e) { return json({ places: [], error: url.searchParams.get('debug') === '1' ? String(e) : undefined }); }
 }
 
-/* ---- benefits from הנחה בכיס ---- */
+/* ---- partner benefits ---- */
 export function matchOffers(list, names) {
   const norm = (s) => String(s || '').toLowerCase().replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   const out = {};
@@ -420,10 +418,10 @@ export function matchOffers(list, names) {
 }
 /* club and card benefits from the second Hanaha Bakis list, brought into the same shape */
 export function mapSpecial(list) {
-  const cardAliases = { 'שלך': 'shelach', 'שלך-לגמלאי': 'shelachretired', 'shelach-pensioner': 'shelachretired', 'kranot-hashoter': 'police', 'כאל-(כאל)': 'cal', 'diners-club': 'diners', hever: 'hever-yellow', 'pais-plus': 'pais', 'בהצדעה': 'behatzdaa', 'תמורה': 'teachers2', tov: 'civil' };
+  const cardAliases = {  'shelach-pensioner': 'shelachretired', 'kranot-hashoter': 'police', 'diners-club': 'diners', hever: 'hever-yellow', 'pais-plus': 'pais', tov: 'civil' };
   return (Array.isArray(list) ? list : []).filter((b) => b && b.merchant).map((b) => {
     const v = +b.benefitValue, pr = +b.purchasePrice, t = b.benefitType;
-    const label = t === 'special_price' && pr > 0 ? 'מחיר מיוחד ₪' + pr : (t === 'charge_discount' || t === 'cashback') && v > 0 ? v + '% ' + (t === 'cashback' ? 'קאשבק' : 'הנחה') : t === 'buy_x_get_y' ? '1+1' : t === 'discounted_voucher' && pr > 0 && +b.faceValue > 0 ? 'שובר ₪' + (+b.faceValue) + ' ב-₪' + pr : str(b.conditions, 80);
+    const label = t === 'special_price' && pr > 0 ? 'Special price ₪' + pr : (t === 'charge_discount' || t === 'cashback') && v > 0 ? v + '% ' + (t === 'cashback' ? 'cashback' : 'discount') : t === 'buy_x_get_y' ? '1+1' : t === 'discounted_voucher' && pr > 0 && +b.faceValue > 0 ? 'Voucher ₪' + (+b.faceValue) + ' for ₪' + pr : str(b.conditions, 80);
     return { special: true, storeName: b.merchant, cardId: cardAliases[b.cardId] || b.cardId, sourceUrl: b.sourceUrl, names: [b.merchant].concat(Array.isArray(b.aliases) ? b.aliases : []).slice(0, 8), label, cardName: b.cardName || b.provider, actionUrl: b.actionUrl || b.url || '', pending: b.verificationStatus !== 'verified' };
   }).filter((o) => o.label);
 }
@@ -531,11 +529,11 @@ async function getGeo(req, env, url) {
   const link = str(url.searchParams.get('link'), 600), city = str(url.searchParams.get('city'), 60), la = num(url.searchParams.get('la')), lo = num(url.searchParams.get('lo'));
   if (link) {
     const p = await fromLink(link);
-    if (p && p.la != null) return json({ found: true, la: p.la, lo: p.lo, name: p.name.split(',')[0].trim(), label: 'לפי הקישור מ-Google Maps', opts: [] });
+    if (p && p.la != null) return json({ found: true, la: p.la, lo: p.lo, name: p.name.split(',')[0].trim(), label: 'From the Google Maps link', opts: [] });
     if (p && p.name) {
       /* no point in the link: look the address up, first the whole text, then without the business name */
       const parts = p.name.split(',').map((x) => x.trim()).filter(Boolean), tries = [p.name.slice(0, 80)].concat(parts.length > 1 ? [parts.slice(1).join(', ').slice(0, 80)] : []);
-      for (const t of tries) { const r = await searchPlace(env, t, city, la, lo); if (r.found) return json({ found: true, la: r.la, lo: r.lo, name: parts[0], label: 'לפי הכתובת בקישור: ' + r.label, approx: true, opts: [] }); }
+      for (const t of tries) { const r = await searchPlace(env, t, city, la, lo); if (r.found) return json({ found: true, la: r.la, lo: r.lo, name: parts[0], label: 'From the address in the link: ' + r.label, approx: true, opts: [] }); }
       return json({ found: false, reason: 'link', name: parts[0] });
     }
     return json({ found: false, reason: 'link' });
@@ -563,12 +561,9 @@ async function postNotes(req, env) {
   return json(out);
 }
 const ROUTES = {
-  'GET /api/account': getAccount, 'POST /api/account/link': linkAccount, 'POST /api/account/unlink': unlinkAccount,
-  'GET /api/account/summary': accountSummary, 'OPTIONS /api/account/summary': summaryPreflight,
   'GET /api/trip': getTrip, 'PUT /api/trip': putTrip, 'POST /api/share': postShare, 'GET /api/share': getShare, 'GET /api/reports': getReports, 'POST /api/reports': postReport,
   'GET /api/pulse': pulse, 'GET /api/admin/queue': adminQueue, 'POST /api/admin/approve': adminApprove, 'POST /api/click': postClick, 'POST /api/ev': postEvent,
   'POST /api/stay': (req, env) => postStay(req, env, { askJson, cacheGet, cachePut, bump, json, bad }), 'GET /api/rate': getRate, 'GET /api/flights': getFlights, 'GET /api/route': getRoute, 'GET /api/train': getTrain, 'POST /api/dest': postDest, 'GET /api/places': getPlaces, 'GET /api/offers': getOffers, 'GET /api/geo': getGeo, 'GET /api/destlist': getDestList, 'GET /api/resolve': getResolve, 'GET /api/push/key': pushKey, 'POST /api/push/sub': pushSub, 'POST /api/push/admin': pushAdmin, 'POST /api/push/unsub': pushUnsub, 'POST /api/push/msg': pushMsg, 'POST /api/push/test': pushTest, 'GET /api/where': getWhere, 'GET /api/weather': getWeather, 'GET /api/fx': getFx, 'POST /api/notes': postNotes,
-  'GET /api/alerts': listAlerts, 'POST /api/alerts': (req, env) => createAlert(req, env), 'POST /api/alerts/delete': deleteAlert, 'POST /api/alerts/endpoint': syncEndpoint,
 };
 export { NOTES };
 /* ---- what destination did the user mean: only real places, never an invented one ---- */
@@ -596,23 +591,23 @@ async function tpCity(term, locale) {
 const HEBN = Object.fromEntries(DESTLIST.filter((x) => x.code).map((x) => [x.code, x.n]));
 async function candFrom(name, en) {
   const out = [];
-  for (const x of (await tpCity(name, 'he')).concat(en ? await tpCity(en, 'en') : [])) {
+  for (const x of (await tpCity(name, 'en')).concat(en && en !== name ? await tpCity(en, 'en') : [])) {
     if (out.some((o) => o.code === x.code)) continue;
-    const il = /israel|ישראל/i.test(x.country);
+    const il = /israel/i.test(x.country);
     out.push({ n: HEBN[x.code] || x.name, country: x.country, code: il ? '' : x.code, il: il ? 1 : 0, la: x.la, lo: x.lo });
   }
   if (out.length) return out.slice(0, 3);
   for (const x of await nomCities(name)) {
     // A whole country is not a destination: offer its main cities instead.
     if (x.country_only) {
-      for (const t of (await tpCity(x.en, 'he')).concat(await tpCity(x.en, 'en'))) {
-        if (out.some((o) => o.code === t.code) || /israel|ישראל/i.test(t.country)) continue;
+      for (const t of (await tpCity(x.en, 'en'))) {
+        if (out.some((o) => o.code === t.code) || /israel/i.test(t.country)) continue;
         out.push({ n: HEBN[t.code] || t.name, country: x.n || t.country, code: t.code, il: 0, la: t.la, lo: t.lo });
         if (out.length >= 3) break;
       }
       continue;
     }
-    if (x.cc === 'IL') { out.push({ n: x.n, country: 'ישראל', code: '', il: 1, la: x.la, lo: x.lo }); continue; }
+    if (x.cc === 'IL') { out.push({ n: x.n, country: 'Israel', code: '', il: 1, la: x.la, lo: x.lo }); continue; }
     const t = x.en ? (await tpCity(x.en, 'en'))[0] : null;
     if (t) out.push({ n: x.n, country: x.country, code: t.code, il: 0, la: x.la, lo: x.lo });
     if (out.length >= 3) break;
@@ -724,7 +719,7 @@ export async function budgetAlert(env, now = Date.now()) {
   if (used < 0.8 * AI_CAP(env)) return false;
   const row = await env.DB.prepare("SELECT v FROM kv WHERE k='admin_push'").first(); if (!row) return false;
   if ((await bump(env, 'aialert:' + d)) > 1) return false;
-  await env.DB.prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('admin_msg',?)").bind(JSON.stringify({ d, title: 'HaniaTravel: מכסת ה-AI כמעט נגמרה', body: 'היום נוצלו ' + used + ' מתוך ' + AI_CAP(env) + ' בניות. מה שמעבר לזה נכנס לתור של הלילה. אם זה קורה הרבה, כדאי להגדיל את AI_DAILY_CAP.', url: '/admin' })).run();
+  await env.DB.prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('admin_msg',?)").bind(JSON.stringify({ d, title: 'HaniaTravel: AI quota almost used up', body: 'Today ' + used + ' of ' + AI_CAP(env) + ' builds were used. Anything beyond that joins the night queue. If this happens often, raise AI_DAILY_CAP.', url: '/admin' })).run();
   await wake(env, row.v);
   return true;
 }
@@ -745,7 +740,7 @@ async function pushAdmin(req, env) {
   const denied = await adminGate(req, env); if (denied) return denied;
   const b = await req.json().catch(() => null), ep = b && b.endpoint; if (!okEndpoint(ep)) return bad('sub');
   await env.DB.prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('admin_push',?)").bind(ep).run();
-  if (b.test) { await env.DB.prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('admin_msg',?)").bind(JSON.stringify({ title: 'התראות העורך פועלות', body: 'כשהמשתמשים יעברו 80% ממכסת ה-AI היומית, תגיע לכאן התראה.', url: '/admin' })).run(); await wake(env, ep); }
+  if (b.test) { await env.DB.prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('admin_msg',?)").bind(JSON.stringify({ title: 'Editor notifications are working', body: 'When users pass 80% of the daily AI quota, a notification will arrive here.', url: '/admin' })).run(); await wake(env, ep); }
   return json({ ok: true });
 }
 async function pushUnsub(req, env) {
@@ -755,19 +750,18 @@ async function pushUnsub(req, env) {
 }
 async function pushMsg(req, env) {
   const b = await req.json().catch(() => null), ep = b && b.endpoint; if (!okEndpoint(ep)) return bad('sub');
-  const al = await takeAlertMessage(env, ep); if (al) return json(al);
   const ad = await env.DB.prepare("SELECT v FROM kv WHERE k='admin_push'").first();
   if (ad && ad.v === ep) { const m = await env.DB.prepare("SELECT v FROM kv WHERE k='admin_msg'").first(); if (m) { await env.DB.prepare("DELETE FROM kv WHERE k='admin_msg'").run(); const o = JSON.parse(m.v); return json({ title: o.title, body: o.body, url: o.url }); } }
   const r = await env.DB.prepare('SELECT msg FROM push_subs WHERE id=?').bind(await subId(ep)).first();
   const m = r && r.msg ? JSON.parse(r.msg) : null;
-  return json(m ? { title: m.title, body: m.body, url: m.url } : { title: 'HaniaTravel', body: 'יש עדכון לטיול שלכם.', url: '/' });
+  return json(m ? { title: m.title, body: m.body, url: m.url } : { title: 'HaniaTravel', body: 'There is an update for your trip.', url: '/' });
 }
 async function pushTest(req, env) {
   const b = await req.json().catch(() => null), ep = b && b.endpoint; if (!okEndpoint(ep)) return bad('sub');
   const id = await subId(ep);
   if (!(await env.DB.prepare('SELECT 1 AS y FROM push_subs WHERE id=?').bind(id).first())) return bad('sub', 404);
   if (await bump(env, 'ptest:' + id + ':' + today()) > 5) return json({ error: 'limit' }, 429);
-  await env.DB.prepare('UPDATE push_subs SET msg=? WHERE id=?').bind(JSON.stringify({ title: 'ההתראות של HaniaTravel פועלות', body: 'כך ייראו התזכורות לטיול: לפני הטיסה, בערב לפני כל יום, ואחרי החזרה.', url: '/' }), id).run();
+  await env.DB.prepare('UPDATE push_subs SET msg=? WHERE id=?').bind(JSON.stringify({ title: 'HaniaTravel notifications are working', body: 'This is how trip reminders will look: before the flight, the evening before each day, and after you return.', url: '/' }), id).run();
   return json({ ok: await wake(env, ep) });
 }
 async function rainTomorrow(env, la, lo, day) {
@@ -809,7 +803,7 @@ async function shareInFallback(req) {
 }
 export default {
   async scheduled(event, env, ctx) {
-    ctx.waitUntil(Promise.allSettled([runReminders(env), nightBuild(env), runAlerts(env), budgetAlert(env)]));
+    ctx.waitUntil(Promise.allSettled([runReminders(env), nightBuild(env), budgetAlert(env)]));
   },
   async fetch(req, env, ctx) {
     const url = new URL(req.url);

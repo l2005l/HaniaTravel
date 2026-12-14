@@ -35,8 +35,8 @@ self.addEventListener('push', (e) => {
       const r = await fetch('/api/push/msg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: sub && sub.endpoint }) });
       m = r.ok ? await r.json() : null;
     } catch { m = null; }
-    if (!m || !m.title) m = { title: 'HaniaTravel', body: 'יש עדכון לטיול שלכם.', url: '/' };
-    await self.registration.showNotification(m.title, { body: m.body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', lang: 'he', dir: 'rtl', data: { url: m.url || '/' } });
+    if (!m || !m.title) m = { title: 'HaniaTravel', body: 'There is an update for your trip.', url: '/' };
+    await self.registration.showNotification(m.title, { body: m.body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', lang: 'en', dir: 'ltr', data: { url: m.url || '/' } });
   })());
 });
 self.addEventListener('notificationclick', (e) => {

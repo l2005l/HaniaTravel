@@ -3,11 +3,11 @@
 var W=720,H=1280,FPS=30,MAX=80,X=0.6;
 var SEA='#0B7A8C',SUN='#F2B01E',INK='#12303A',PAPER='#EEF4F5';
 var TRACKS=[
- ['שמח וקליל',[['ukulele','Happy Whistling Ukulele',''],['ukulele2','Ukulele Song',''],['funshine','Funshine','Kevin MacLeod'],['sun','Adding the Sun','Kevin MacLeod'],['city','City Sunshine','Kevin MacLeod'],['family','Fancy Family','Rafael Krux'],['tarantella','Village Tarantella','Kevin MacLeod']]],
- ['הרפתקה',[['notebook','Travelers Notebook',''],['north','Trip Up North','Bryan Teoh'],['hopeful','Hopeful','Rafael Krux'],['celebrate','Celebration','Alexander Nakarada']]],
- ['רגוע',[['piano','Lovely Piano Song',''],['sunflower','Champ de tournesol','Komiku']]],
- ['ים וחופשה',[['rasta','Sunny Rasta','Alexander Nakarada'],['pinacolada','Piña Colada','Alexander Nakarada']]],
- ['אווירה מקומית',[['venice','Night in Venice','Kevin MacLeod · איטליה'],['baguette','Le Baguette','Alexander Nakarada · צרפת']]]];
+ ['Happy and light',[['ukulele','Happy Whistling Ukulele',''],['ukulele2','Ukulele Song',''],['funshine','Funshine','Kevin MacLeod'],['sun','Adding the Sun','Kevin MacLeod'],['city','City Sunshine','Kevin MacLeod'],['family','Fancy Family','Rafael Krux'],['tarantella','Village Tarantella','Kevin MacLeod']]],
+ ['Adventure',[['notebook','Travelers Notebook',''],['north','Trip Up North','Bryan Teoh'],['hopeful','Hopeful','Rafael Krux'],['celebrate','Celebration','Alexander Nakarada']]],
+ ['Calm',[['piano','Lovely Piano Song',''],['sunflower','Champ de tournesol','Komiku']]],
+ ['Sea and holiday',[['rasta','Sunny Rasta','Alexander Nakarada'],['pinacolada','Piña Colada','Alexander Nakarada']]],
+ ['Local atmosphere',[['venice','Night in Venice','Kevin MacLeod · Italy'],['baguette','Le Baguette','Alexander Nakarada · France']]]];
 var $=function(id){return document.getElementById(id)};
 var fromShare=false,photos=[],story=null,track='ukulele',buffers={},actx=null,previewSrc=null,previewId='',busy=false;
 function ev(e){try{fetch('/api/ev',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({e:e}),keepalive:true}).catch(function(){})}catch(x){}}
@@ -42,20 +42,20 @@ async function loadFile(f){
   return {img:c,time:meta.time,lat:meta.lat,lng:meta.lng,gps:meta.gps,order:f.lastModified||0}}
 async function onFiles(list){
   var fs=[].slice.call(list||[]).filter(function(f){return /^image\//.test(f.type)||/\.(jpe?g|png|heic|heif)$/i.test(f.name)});if(!fs.length)return;
-  diag('טוען '+fs.length+' תמונות…');photos=[];$('thumbs').innerHTML='';$('storysec').hidden=true;$('make').disabled=true;
-  for(var i=0;i<fs.length;i++){try{photos.push(await loadFile(fs[i]))}catch(err){}if(i%5===4)diag('טוען תמונות… '+(i+1)+'/'+fs.length)}
-  if(!photos.length){diag('<span class="err">לא הצלחתי לפתוח את התמונות. נסו לבחור קבצי JPG.</span>');return}
+  diag('Loading '+fs.length+' photos…');photos=[];$('thumbs').innerHTML='';$('storysec').hidden=true;$('make').disabled=true;
+  for(var i=0;i<fs.length;i++){try{photos.push(await loadFile(fs[i]))}catch(err){}if(i%5===4)diag('Loading photos… '+(i+1)+'/'+fs.length)}
+  if(!photos.length){diag('<span class="err">I could not open the photos. Try choosing JPG files.</span>');return}
   build(fs.length)}
 $('files').addEventListener('change',function(e){fromShare=false;onFiles(e.target.files);e.target.value=''});
 (async function shared(){var q=new URLSearchParams(location.search),n=q.get('shared');if(!n)return;
   try{history.replaceState(null,'',location.pathname)}catch(e){}
-  if(n==='lost'){diag('<span class="err">התמונות ששיתפתם לא נשמרו. פתחו את HaniaTravel פעם אחת מהמסך הראשי ונסו לשתף שוב.</span>');return}
+  if(n==='lost'){diag('<span class="err">The photos you shared were not saved. Open HaniaTravel once from the home screen and try sharing again.</span>');return}
   try{var c=await caches.open('haniatravel-shared'),ks=await c.keys(),fs=[];
     for(var i=0;i<ks.length;i++){var r=await c.match(ks[i]);if(!r)continue;var b=await r.blob();
       fs.push(new File([b],decodeURIComponent(r.headers.get('x-name')||'photo.jpg'),{type:b.type||'image/jpeg',lastModified:+(r.headers.get('x-modified')||0)||Date.now()}))}
     await caches.delete('haniatravel-shared');
-    if(fs.length){fromShare=true;onFiles(fs)}else diag('<span class="err">לא הגיעו תמונות מהשיתוף. נסו שוב.</span>')}
-  catch(e){diag('<span class="err">לא הצלחתי לקרוא את התמונות ששיתפתם.</span>')}})();
+    if(fs.length){fromShare=true;onFiles(fs)}else diag('<span class="err">No photos arrived from sharing. Try again.</span>')}
+  catch(e){diag('<span class="err">I could not read the photos you shared.</span>')}})();
 function diag(h){$('diag').hidden=false;$('diag').innerHTML=h}
 
 // ---------- demo: a family trip to Rome, including the way there and back ----------
@@ -77,18 +77,18 @@ function demoImg(i){
   x.fillStyle='hsl('+((h+190)%360)+',25%,22%)';
   for(var b=0;b<7;b++){var bw=80+(b*53+i*31)%80,bh=140+(b*97+i*41)%280,bx=b*140+(i*17)%60;x.fillRect(bx,1050-bh,bw,bh+300);
     x.fillStyle='hsla(48,100%,75%,.85)';for(var wy=1070-bh;wy<1020;wy+=42)for(var wx=bx+12;wx<bx+bw-18;wx+=30)if((wx+wy+i)%3)x.fillRect(wx,wy,12,18);x.fillStyle='hsl('+((h+190)%360)+',25%,22%)'}
-  x.fillStyle='rgba(255,255,255,.85)';x.font='700 48px Rubik, Assistant, sans-serif';x.textAlign='center';x.fillText('תמונה לדוגמה '+(i+1),480,150);
+  x.fillStyle='rgba(255,255,255,.85)';x.font='700 48px Rubik, Assistant, sans-serif';x.textAlign='center';x.fillText('Sample photo '+(i+1),480,150);
   return c}
 
 // ---------- building the story from the photos ----------
 function km(a,b,c,d){var r=Math.PI/180,x=(d-b)*r*Math.cos((a+c)/2*r),y=(c-a)*r;return Math.sqrt(x*x+y*y)*6371}
 function dayKey(t){var d=new Date(t);return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2)}
-function dm(k){var p=k.split('-');return (+p[2])+'.'+(+p[1])}
+function dm(k){var p=k.split('-');return (+p[1])+'/'+(+p[2])}
 var whereCache={};
 async function where(la,lo){var k=la.toFixed(3)+','+lo.toFixed(3);if(whereCache[k])return whereCache[k];
   try{var r=await fetch('/api/where?la='+la.toFixed(4)+'&lo='+lo.toFixed(4));var j=r.ok?await r.json():{found:false};whereCache[k]=j;return j}catch(e){return {found:false}}}
 function span(){var t=photos.filter(function(p){return p.time}).map(function(p){return p.time});if(t.length<2)return '';var d=Math.round((Math.max.apply(0,t)-Math.min.apply(0,t))/864e5);
-  return d>14?'<br><b>התמונות מתפרסות על '+d+' ימים.</b> אם זה לא טיול אחד, בחרו רק את התמונות מהטיול.':''}
+  return d>14?'<br><b>The photos are spread over '+d+' days.</b> If this is not one trip, choose only the photos from the trip.':''}
 async function build(picked,demo){
   if(busy)return;busy=true;fromShare=fromShare&&!demo;$('make').disabled=true;
   // Photos without GPS: borrow the place from HaniaTravel's live trip log (taken on this phone, while the app was open)
@@ -98,8 +98,8 @@ async function build(picked,demo){
   photos.sort(function(a,b){return (a.time||8e15)-(b.time||8e15)||a.order-b.order});
   var cut=0;if(photos.length>MAX){cut=photos.length-MAX;var keep=[];for(var i=0;i<MAX;i++)keep.push(photos[Math.floor(i*photos.length/MAX)]);photos=keep}
   thumbs();
-  diag((demo?'דוגמה: ':'')+photos.length+' תמונות'+(cut?' (מתוך '+picked+'. נבחרו 80 בפיזור שווה לאורך הטיול)':'')+'<br>תאריך צילום: '+timed+' · מיקום: '+geo+(trk?' ('+trk+' מהמסלול החי ב-HaniaTravel)':'')+
-    (geo<photos.length/2&&!demo?'<br><b>לרוב התמונות אין מיקום.</b> הסרטון ייבנה לפי תאריכי הצילום, ואם שמרתם מסלול ב-HaniaTravel, גם לפי המקומות שבו. בטיול הבא כדאי להפעיל שמירת מיקום בהגדרות המצלמה.'+(fromShare?(photos.some(function(p){return p.gps})?' הגלריה הסירה את המיקום: בדקו בהגדרות השיתוף שלה שהאפשרות "הסרת מיקום" כבויה.':' המצלמה לא שמרה מיקום בתמונות האלה.'):' ייתכן שהמצלמה לא שמרה מיקום, או שהטלפון הסיר אותו כי התמונות נבחרו מתוך אתר. שיתוף מהגלריה ל-HaniaTravel שומר על המיקום.'):'')+span());
+  diag((demo?'Example: ':'')+photos.length+' photos'+(cut?' (out of '+picked+'. 80 were chosen, evenly spread across the trip)':'')+'<br>Date taken: '+timed+' · location: '+geo+(trk?' ('+trk+' from the live route in HaniaTravel)':'')+
+    (geo<photos.length/2&&!demo?'<br><b>Most photos have no location.</b> The video will be built from the dates taken, and if you saved a route in HaniaTravel, from its places too. On the next trip, turn on location saving in the camera settings.'+(fromShare?(photos.some(function(p){return p.gps})?' The gallery removed the location: check in its sharing settings that the option to remove location is off.':' The camera did not save location in these photos.'):' The camera may not have saved a location, or the phone removed it because the photos were picked from a website. Sharing from the gallery to HaniaTravel keeps the location.'):'')+span());
   // 1. places: consecutive photos taken within 400 m on the same day
   var cl=[],cur=null;
   photos.forEach(function(p){var dk=p.time?dayKey(p.time):(cur?cur.day:'');
@@ -109,10 +109,10 @@ async function build(picked,demo){
     if(p.lat!=null){cur.la=cur.la==null?p.lat:(cur.la*cur.n+p.lat)/(cur.n+1);cur.lo=cur.lo==null?p.lng:(cur.lo*cur.n+p.lng)/(cur.n+1);cur.n++}});
   // 2. names for each place
   var withGeo=cl.filter(function(c){return c.la!=null});
-  for(var k=0;k<withGeo.length;k++){diag($('diag').innerHTML.split('<br>זיהוי')[0]+'<br>זיהוי מקומות… '+(k+1)+'/'+withGeo.length);
+  for(var k=0;k<withGeo.length;k++){diag($('diag').innerHTML.split('<br>Identifying')[0]+'<br>Identifying places… '+(k+1)+'/'+withGeo.length);
     var c=withGeo[k],w=await where(c.la,c.lo);c.w=w;
-    c.name=w.found?(w.airport?(w.cc==='IL'?'נתב"ג':(w.name||'שדה התעופה')):(w.name||w.city)):'';c.city=w.city||'';c.cc=w.cc||'';c.airport=!!w.airport}
-  diag($('diag').innerHTML.split('<br>זיהוי')[0]);
+    c.name=w.found?(w.airport?(w.name||'Airport'):(w.name||w.city)):'';c.city=w.city||'';c.cc=w.cc||'';c.airport=!!w.airport}
+  diag($('diag').innerHTML.split('<br>Identifying')[0]);
   // 2b. the route saved in HaniaTravel: its names for nearby photos, and its places for photos with no location
   var PL=null;try{PL=JSON.parse(localStorage.getItem('haniatravel_plan')||'null')}catch(e){}
   var guessed=0,inTrip=0;
@@ -123,20 +123,20 @@ async function build(picked,demo){
       if(c.la!=null){var b=null,bd=0.5;allSt.forEach(function(st){var k=km(c.la,c.lo,st[1],st[2]);if(k<bd){bd=k;b=st}});if(b&&!c.airport)c.name=b[0];return}});
     var byDay={};cl.forEach(function(c){if(c.la!=null)return;var di=dIdx(c.day);if(di<0||di>=PL.days.length||!PL.days[di].length)return;(byDay[di]=byDay[di]||[]).push(c)});
     Object.keys(byDay).forEach(function(di){var list=byDay[di],st=PL.days[di];list.forEach(function(c,k){var s=st[Math.min(st.length-1,Math.floor(k*st.length/list.length))];
-      c.name=s[0];c.la=s[1];c.lo=s[2];c.city=PL.dest;c.cc=PL.abroad?'ZZ':'IL';c.guess=true;guessed+=c.photos.length})})}
+      c.name=s[0];c.la=s[1];c.lo=s[2];c.city=PL.dest;c.cc='ZZ';c.guess=true;guessed+=c.photos.length})})}
   // 3. merge neighbours that got the same name
   var m=[];cl.forEach(function(c){var p=m[m.length-1];if(p&&p.day===c.day&&c.name&&p.name===c.name){p.photos=p.photos.concat(c.photos)}else m.push(c)});cl=m;
   // 4. chapters: the way out, days at the destination, the way back
-  var abroad=cl.filter(function(c){return c.cc&&c.cc!=='IL'&&!c.airport}),isAbroad=abroad.length>0,core=isAbroad?abroad:cl;
+  var abroad=cl.filter(function(c){return c.cc&&!c.airport}),isAbroad=abroad.length>0,core=isAbroad?abroad:cl;
   var cities={};core.forEach(function(c){if(c.city&&!c.airport)cities[c.city]=(cities[c.city]||0)+c.photos.length});
-  var dest=(PL&&inTrip>=photos.length/2&&PL.dest)||Object.keys(cities).sort(function(a,b){return cities[b]-cities[a]})[0]||(isAbroad&&abroad[0].w&&abroad[0].w.country)||'הטיול שלנו';
+  var dest=(PL&&inTrip>=photos.length/2&&PL.dest)||Object.keys(cities).sort(function(a,b){return cities[b]-cities[a]})[0]||(isAbroad&&abroad[0].w&&abroad[0].w.country)||'Our trip';
   var first=isAbroad?cl.indexOf(abroad[0]):0,lastI=isAbroad?cl.indexOf(abroad[abroad.length-1]):cl.length-1;
   var ch=[];
-  if(first>0)ch.push({title:'יוצאים לדרך',sub:cl[0].day?dm(cl[0].day):'',cls:cl.slice(0,first)});
+  if(first>0)ch.push({title:'Setting off',sub:cl[0].day?dm(cl[0].day):'',cls:cl.slice(0,first)});
   var days=[];cl.slice(first,lastI+1).forEach(function(c){var d=days[days.length-1];if(!d||d.day!==c.day){d={day:c.day,cls:[]};days.push(d)}d.cls.push(c)});
   var d0=days.length&&days[0].day?new Date(days[0].day+'T12:00:00').getTime():0;
-  days.forEach(function(d,i){var no=d0&&d.day?Math.round((new Date(d.day+'T12:00:00').getTime()-d0)/864e5)+1:i+1;ch.push({title:'יום '+no,sub:(d.day?dm(d.day):'')+(dest?' · '+dest:''),cls:d.cls})});
-  if(lastI<cl.length-1)ch.push({title:'חוזרים הביתה',sub:cl[lastI+1].day?dm(cl[lastI+1].day):'',cls:cl.slice(lastI+1)});
+  days.forEach(function(d,i){var no=d0&&d.day?Math.round((new Date(d.day+'T12:00:00').getTime()-d0)/864e5)+1:i+1;ch.push({title:'Day '+no,sub:(d.day?dm(d.day):'')+(dest?' · '+dest:''),cls:d.cls})});
+  if(lastI<cl.length-1)ch.push({title:'Heading home',sub:cl[lastI+1].day?dm(cl[lastI+1].day):'',cls:cl.slice(lastI+1)});
   ch.forEach(function(h){h.cls.forEach(function(c){c.photos.forEach(function(p){p.label=c.name||'';p.chapter=h.title})})});
   var dks=cl.map(function(c){return c.day}).filter(Boolean),named={};cl.forEach(function(c){if(c.name)named[c.name]=1});
   story={guessed:guessed,plan:!!(PL&&inTrip),dest:dest,chapters:ch,days:d0&&days.length&&days[days.length-1].day?Math.round((new Date(days[days.length-1].day+'T12:00:00').getTime()-d0)/864e5)+1:days.length,places:Object.keys(named).length,range:dks.length?dm(dks[0])+(dks[0]!==dks[dks.length-1]?'–'+dm(dks[dks.length-1]):'')+'.'+dks[0].slice(0,4):'',geo:geo};
@@ -148,8 +148,8 @@ function showStory(){
   $('story').innerHTML='<p><b>'+esc(story.dest)+'</b> · '+esc(story.range)+'</p>'+story.chapters.map(function(h){
     var names=[];h.cls.forEach(function(c){if(c.name&&names.indexOf(c.name)<0)names.push(c.name)});
     var n=h.cls.reduce(function(s,c){return s+c.photos.length},0);
-    return '<div><span><b>'+esc(h.title)+'</b> <span class="sub">'+esc(h.sub)+'</span><span class="sub">'+(names.length?esc(names.join(' · ')):'בלי מיקום')+'</span></span><span>'+n+'</span></div>'}).join('')+
-    '<p class="muted">'+(story.guessed?story.guessed+' תמונות בלי מיקום שובצו לפי המסלול ששמרתם ב-HaniaTravel ולפי שעת הצילום, ולכן השיבוץ שלהן משוער. ':'')+(story.plan?'תמונות שצולמו ליד מקום מהמסלול מקבלות את השם שלו. ':'')+'שאר השמות מגיעים מהמפה הפתוחה OpenStreetMap ולפעמים יהיו כלליים, כמו שם רחוב.</p>'}
+    return '<div><span><b>'+esc(h.title)+'</b> <span class="sub">'+esc(h.sub)+'</span><span class="sub">'+(names.length?esc(names.join(' · ')):'No location')+'</span></span><span>'+n+'</span></div>'}).join('')+
+    '<p class="muted">'+(story.guessed?story.guessed+' photos without a location were placed using the route you saved in HaniaTravel and the time taken, so their placement is approximate. ':'')+(story.plan?'Photos taken near a place on the route get its name. ':'')+'The other names come from the open map OpenStreetMap and are sometimes generic, like a street name.</p>'}
 
 // ---------- music ----------
 function ctx(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}
@@ -162,7 +162,7 @@ async function preview(id){var was=previewId;stopPreview();if(was===id)return;pr
 function paintTracks(){
   $('tracks').innerHTML=TRACKS.map(function(g){return '<div class="group"><h3>'+g[0]+'</h3>'+g[1].map(function(t){
     return '<div class="track'+(t[0]===track?' on':'')+'"><button class="pick" type="button" data-pick="'+t[0]+'" aria-pressed="'+(t[0]===track)+'"><span>'+t[1]+(t[2]?'<br><small>'+t[2]+'</small>':'')+'</span></button>'+
-      '<button class="play" type="button" data-play="'+t[0]+'" aria-label="'+(previewId===t[0]?'עצירה':'השמעה')+' '+t[1]+'">'+(previewId===t[0]?'■':'▶')+'</button></div>'}).join('')+'</div>'}).join('')}
+      '<button class="play" type="button" data-play="'+t[0]+'" aria-label="'+(previewId===t[0]?'Stop':'Play')+' '+t[1]+'">'+(previewId===t[0]?'■':'▶')+'</button></div>'}).join('')+'</div>'}).join('')}
 $('tracks').addEventListener('click',function(e){var p=e.target.closest('[data-pick]'),q=e.target.closest('[data-play]');if(p){track=p.dataset.pick;paintTracks()}if(q)preview(q.dataset.play)});
 paintTracks();
 
@@ -180,12 +180,12 @@ function plan(){
   story.chapters.forEach(function(h){add({k:'chapter',h:h},3);h.cls.forEach(function(c){c.photos.forEach(function(p){add({k:'photo',p:p,i:sc.length,h:h},per)})})});
   add({k:'outro'},4.2);return {sc:sc,len:t}}
 function lens(){if(!story)return;var k=LEN,f,s;LEN='full';f=plan().len;LEN='short';s=plan().len;LEN=k;
-  $('lfull').textContent=Math.round(f)+' שניות · כל התמונות · למשפחה';$('lshort').textContent=Math.round(s)+' שניות · תמונה מכל מקום · לסטורי ולרשתות'}
+  $('lfull').textContent=Math.round(f)+' seconds · all photos · for family';$('lshort').textContent=Math.round(s)+' seconds · a photo from every place · for stories and social media'}
 document.querySelector('.seg').addEventListener('click',function(e){var b=e.target.closest('[data-len]');if(!b)return;LEN=b.dataset.len;
   [].forEach.call(document.querySelectorAll('.seg [data-len]'),function(x){x.setAttribute('aria-checked',String(x===b))})});
 function ease(x){return x<0?0:x>1?1:x<.5?2*x*x:1-Math.pow(-2*x+2,2)/2}
 function cover(x,img,zoom,px,py){var s=Math.max(W/img.width,H/img.height)*zoom,w=img.width*s,h=img.height*s;x.drawImage(img,(W-w)/2+px*(w-W)/2,(H-h)/2+py*(h-H)/2,w,h)}
-function text(x,s,px,py,font,col,al){x.font=font;x.fillStyle=col;x.textAlign=al||'center';x.direction='rtl';x.fillText(s,px,py)}
+function text(x,s,px,py,font,col,al){x.font=font;x.fillStyle=col;x.textAlign=al||'center';x.direction='ltr';x.fillText(s,px,py)}
 function fit(x,s,max,size,weight){var f=size;x.font=weight+' '+f+'px Rubik, Assistant, sans-serif';while(f>24&&x.measureText(s).width>max){f-=4;x.font=weight+' '+f+'px Rubik, Assistant, sans-serif'}return weight+' '+f+'px Rubik, Assistant, sans-serif'}
 function roundRect(x,a,b,w,h,r){x.beginPath();x.moveTo(a+r,b);x.arcTo(a+w,b,a+w,b+h,r);x.arcTo(a+w,b+h,a,b+h,r);x.arcTo(a,b+h,a,b,r);x.arcTo(a,b,a+w,b,r);x.closePath()}
 function drawScene(x,o,u){
@@ -193,23 +193,23 @@ function drawScene(x,o,u){
   if(o.k==='photo'){var z=1.04+.10*u,dir=o.i%2?1:-1;cover(x,o.p.img,z,dir*(u-.5)*.6,(o.i%3-1)*.3*(u-.5));
     var g=x.createLinearGradient(0,H*.62,0,H);g.addColorStop(0,'rgba(0,0,0,0)');g.addColorStop(1,'rgba(0,0,0,.62)');x.fillStyle=g;x.fillRect(0,H*.6,W,H*.4);
     x.globalAlpha=B*ease((u-.08)/.25);
-    if(o.p.label)text(x,o.p.label,W-56,H-150,fit(x,o.p.label,W-112,54,800),'#fff','right');
-    text(x,o.h.title+(story.dest&&o.h.title.indexOf('יום')===0?' · '+story.dest:''),W-56,o.p.label?H-98:H-130,'600 30px Assistant, sans-serif','rgba(255,255,255,.85)','right');return}
+    if(o.p.label)text(x,o.p.label,56,H-150,fit(x,o.p.label,W-112,54,800),'#fff','left');
+    text(x,o.h.title+(story.dest&&o.h.title.indexOf('Day')===0?' · '+story.dest:''),56,o.p.label?H-98:H-130,'600 30px Assistant, sans-serif','rgba(255,255,255,.85)','left');return}
   if(o.k==='intro'||o.k==='outro'){
     var bg=photos[o.k==='intro'?0:photos.length-1].img;x.save();x.filter='blur(6px) brightness(.55)';cover(x,bg,1.15+.06*u,0,0);x.restore();
     x.fillStyle='rgba(11,122,140,.35)';x.fillRect(0,0,W,H);
     var a1=ease(u/.3),a2=ease((u-.15)/.3);
     if(o.k==='intro'){x.globalAlpha=B*a1;text(x,story.dest,W/2,H/2-10+(1-a1)*30,fit(x,story.dest,W-80,150,800),'#fff');
-      x.globalAlpha=B*a2;text(x,story.range+(story.days>1?' · '+story.days+' ימים':''),W/2,H/2+80,'600 40px Assistant, sans-serif','rgba(255,255,255,.92)')}
+      x.globalAlpha=B*a2;text(x,story.range+(story.days>1?' · '+story.days+' days':''),W/2,H/2+80,'600 40px Assistant, sans-serif','rgba(255,255,255,.92)')}
     else{x.globalAlpha=B*a1;text(x,story.dest,W/2,H/2-210,fit(x,story.dest,W-80,110,800),'#fff');
-      var st=[[story.days,'ימים'],[story.places,'מקומות'],[photos.length,'תמונות']].filter(function(r){return r[0]>0});
+      var st=[[story.days,'days'],[story.places,'places'],[photos.length,'photos']].filter(function(r){return r[0]>0});
       x.globalAlpha=B*a2;st.forEach(function(r,i){var cx=W/2+((st.length-1)/2-i)*200;
         text(x,String(r[0]),cx,H/2-80,'800 76px Rubik, Assistant, sans-serif',SUN);text(x,r[1],cx,H/2-34,'600 30px Assistant, sans-serif','#fff')});
       x.globalAlpha=B*ease((u-.3)/.25);
       x.fillStyle='rgba(255,255,255,.96)';roundRect(x,70,H/2+60,W-140,300,32);x.fill();
-      text(x,'את הטיול הזה תכננו ב-',W/2,H/2+128,'600 32px Assistant, sans-serif',INK);
+      text(x,'We planned this trip with ',W/2,H/2+128,'600 32px Assistant, sans-serif',INK);
       text(x,'HaniaTravel',W/2,H/2+210,'700 76px Rubik, Assistant, sans-serif',SEA);
-      text(x,'תכנון טיולים, מהבית ועד המלון',W/2,H/2+262,'600 28px Assistant, sans-serif',INK);
+      text(x,'Trip planning, from home to the hotel',W/2,H/2+262,'600 28px Assistant, sans-serif',INK);
       text(x,'travel.hania360.com',W/2,H/2+318,'700 34px Assistant, sans-serif',SEA)}
     return}
   if(o.k==='chapter')drawChapter(x,o.h,u,B)}
@@ -217,8 +217,8 @@ function drawChapter(x,h,u,B){
   x.fillStyle=PAPER;x.fillRect(0,0,W,H);
   var pts=h.cls.filter(function(c){return c.la!=null}),names=[];h.cls.forEach(function(c){if(c.name&&names.indexOf(c.name)<0)names.push(c.name)});
   x.globalAlpha=B*ease(u/.25);
-  text(x,h.title,W-70,190,fit(x,h.title,W-140,96,800),SEA,'right');
-  if(h.sub)text(x,h.sub,W-70,250,'600 34px Assistant, sans-serif',INK,'right');
+  text(x,h.title,70,190,fit(x,h.title,W-140,96,800),SEA,'left');
+  if(h.sub)text(x,h.sub,70,250,'600 34px Assistant, sans-serif',INK,'left');
   x.globalAlpha=B;
   var box={x:70,y:320,w:W-140,h:700};
   if(pts.length){
@@ -238,8 +238,8 @@ function drawChapter(x,h,u,B){
       text(x,pts[i].airport?'✈':String(i+1),q[i][0],q[i][1]+11,'800 30px Rubik, sans-serif','#fff')}
     x.restore()}
   names.slice(0,5).forEach(function(nm,j){x.globalAlpha=B*ease((u-.2-j*.1)/.2);var yy=(pts.length?1110:420)+j*46;
-    x.fillStyle=SEA;x.beginPath();x.arc(W-86,yy-10,16,0,7);x.fill();text(x,String(j+1),W-86,yy-2,'800 20px Rubik, sans-serif','#fff');
-    text(x,nm,W-116,yy,fit(x,nm,W-200,32,600),INK,'right')});
+    x.fillStyle=SEA;x.beginPath();x.arc(86,yy-10,16,0,7);x.fill();text(x,String(j+1),86,yy-2,'800 20px Rubik, sans-serif','#fff');
+    text(x,nm,116,yy,fit(x,nm,W-200,32,600),INK,'left')});
   x.globalAlpha=B}
 function frame(x,pl,t){
   x.globalAlpha=1;x.fillStyle='#000';x.fillRect(0,0,W,H);
@@ -255,11 +255,11 @@ function pickMime(){var c=['video/mp4;codecs=avc1.42E01E,mp4a.40.2','video/mp4;c
 $('make').addEventListener('click',make);$('again').addEventListener('click',make);
 async function make(){
   if(!story)return;stopPreview();$('make').disabled=true;$('done').hidden=true;$('saved').hidden=true;$('out').hidden=true;$('fmt').textContent='';
-  var cv=$('cv'),x=cv.getContext('2d');cv.hidden=false;$('prog').hidden=false;$('progt').textContent='מכין…';$('bari').style.width='0';
+  var cv=$('cv'),x=cv.getContext('2d');cv.hidden=false;$('prog').hidden=false;$('progt').textContent='Preparing…';$('bari').style.width='0';
   try{await Promise.all([document.fonts.load('800 60px Rubik'),document.fonts.load('600 30px Assistant')])}catch(e){}
-  if(!window.MediaRecorder||!cv.captureStream){$('progt').innerHTML='<span class="err">הדפדפן הזה לא יודע להקליט וידאו. נסו בכרום.</span>';$('make').disabled=false;return}
+  if(!window.MediaRecorder||!cv.captureStream){$('progt').innerHTML='<span class="err">This browser cannot record video. Try Chrome.</span>';$('make').disabled=false;return}
   var pl=plan(),buf;
-  try{buf=await getBuf(track)}catch(e){$('progt').innerHTML='<span class="err">המוזיקה לא נטענה. בדקו חיבור ונסו שוב.</span>';$('make').disabled=false;return}
+  try{buf=await getBuf(track)}catch(e){$('progt').innerHTML='<span class="err">The music did not load. Check your connection and try again.</span>';$('make').disabled=false;return}
   var ac=ctx(),dest=ac.createMediaStreamDestination(),gain=ac.createGain(),src=ac.createBufferSource();
   src.buffer=buf;src.loop=buf.duration<pl.len+1;src.connect(gain);gain.connect(dest);gain.connect(ac.destination);
   var stream=new MediaStream([cv.captureStream(FPS).getVideoTracks()[0],dest.stream.getAudioTracks()[0]]);
@@ -271,7 +271,7 @@ async function make(){
   var a0=ac.currentTime+0.05;src.start(a0);gain.gain.setValueAtTime(1,a0);gain.gain.setValueAtTime(1,a0+pl.len-1.6);gain.gain.linearRampToValueAtTime(0,a0+pl.len);
   rec.start(500);var t0=performance.now()+50;
   await new Promise(function(done){(function tick(){var t=(performance.now()-t0)/1000;frame(x,pl,Math.max(0,Math.min(t,pl.len-0.01)));
-    $('bari').style.width=Math.min(100,t/pl.len*100)+'%';$('progt').textContent='מקליט… '+Math.max(0,Math.ceil(pl.len-t))+' שניות';
+    $('bari').style.width=Math.min(100,t/pl.len*100)+'%';$('progt').textContent='Recording… '+Math.max(0,Math.ceil(pl.len-t))+' seconds';
     if(t>=pl.len+0.2)done();else requestAnimationFrame(tick)})()});
   await new Promise(function(ok){rec.onstop=ok;rec.stop()});
   try{src.stop()}catch(e){}try{if(wake)wake.release()}catch(e){}
@@ -281,9 +281,9 @@ async function make(){
   cv.hidden=true;$('prog').hidden=true;var v=$('out');v.src=outURL;v.hidden=false;
   $('save').href=outURL;$('save').download=outFile.name;$('done').hidden=false;$('make').disabled=false;
   var can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[outFile]}))}catch(e){}$('share').hidden=!can;
-  $('fmt').textContent='פורמט: '+ext.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB · '+Math.round(pl.len)+' שניות'+(ext==='webm'?'. קובץ WEBM לא תמיד נפתח בוואטסאפ ובאייפון.':'');
+  $('fmt').textContent='Format: '+ext.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB · '+Math.round(pl.len)+' seconds'+(ext==='webm'?'. A WEBM file does not always open in WhatsApp or on iPhone.':'');
   ev('video_make')}
-var CAPTION=function(){return 'הטיול שלנו ל'+story.dest+'. תכננו אותו ב-HaniaTravel, מתכנן טיולים למשפחות: https://travel.hania360.com/?from=video'};
+var CAPTION=function(){return 'Our trip to '+story.dest+'. We planned it with HaniaTravel, a family trip planner: https://travel.hania360.com/?from=video'};
 $('share').addEventListener('click',function(){if(!outFile||!navigator.share)return;
   navigator.share({files:[outFile],text:CAPTION()}).then(function(){ev('video_share')}).catch(function(){})});
 $('save').addEventListener('click',function(){$('saved').hidden=false});

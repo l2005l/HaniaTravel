@@ -1,6 +1,6 @@
 // Photos of the places on the route and of the destination, from Wikipedia. Only images Wikipedia marks as
 // freely licensed (pilicense=free) are used, and only with their photographer and licence, which the app shows
-// under every photo. A place is found by its coordinates: first a Hebrew article near it that shares a word with
+// under every photo. A place is found by its coordinates: first an English article near it that shares a word with
 // its name, then the nearest English article with a photo. Answers are kept at the edge for a month.
 
 const UA = { 'user-agent': 'HaniaTravel/1.0 (https://travel.hania360.com; trip photos shown with credit)' };
@@ -23,7 +23,7 @@ export function plain(html, max = 80) {
   if (t.length <= max) return t;
   // several photographers (a montage): the first ones in full, then "and others"
   const cut = t.slice(0, max), at = Math.max(cut.lastIndexOf(','), cut.lastIndexOf(';'));
-  return (at > 10 ? cut.slice(0, at) : cut.replace(/\s+\S*$/, '')) + ' ועוד';
+  return (at > 10 ? cut.slice(0, at) : cut.replace(/\s+\S*$/, '')) + ' and others';
 }
 
 // the licence and photographer of one image; null when the licence is not a free one we can credit
@@ -38,7 +38,7 @@ export const sharesWord = (title, name) => { const t = words(title); return word
 
 // the article to take the photo from, out of the articles near a point (formatversion 2 pages)
 export function pick(pages, la, lo, name, maxM) {
-  const list = (pages || []).filter((p) => p && p.thumbnail && p.thumbnail.source && p.pageimage && !/^(List of|רשימת)|\(disambiguation\)|\(פירושונים\)/.test(p.title))
+  const list = (pages || []).filter((p) => p && p.thumbnail && p.thumbnail.source && p.pageimage && !/^List of|\(disambiguation\)/.test(p.title))
     .map((p) => { const c = p.coordinates && p.coordinates[0]; return { p, m: c ? meters(la, lo, c.lat, c.lon) : 1e9 }; })
     .filter((x) => x.m <= maxM).sort((a, b) => a.m - b.m);
   if (name != null) { const hit = list.find((x) => sharesWord(x.p.title, name)); return hit ? hit.p : null; }
@@ -66,17 +66,17 @@ const photoOf = (host, p, c) => ({ src: clean(p.thumbnail.source), w: p.thumbnai
 
 // one place: its photo with credit, or null
 export async function photoNear(la, lo, name) {
-  const he = name ? await near('he.wikipedia.org', la, lo) : null;
-  let host = 'he.wikipedia.org', p = he && pick(he.query && he.query.pages, la, lo, name, 700);
+  const he = name ? await near('en.wikipedia.org', la, lo) : null;
+  let host = 'en.wikipedia.org', p = he && pick(he.query && he.query.pages, la, lo, name, 700);
   if (!p) { const en = await near('en.wikipedia.org', la, lo); host = 'en.wikipedia.org'; p = en && (pick(en.query && en.query.pages, la, lo, null, 250) || pick(en.query && en.query.pages, la, lo, null, 700)); }
   if (!p) return null;
   const c = (await credits(host, [p.pageimage])).get(p.pageimage);
   return c ? photoOf(host, p, c) : null;
 }
 
-// the destination itself, by its Hebrew name
+// the destination itself, by its English name
 export async function cityPhoto(name) {
-  const host = 'he.wikipedia.org', j = await getJson(api(host, { titles: name, redirects: '1', prop: 'pageimages', piprop: 'thumbnail|name', pithumbsize: '1280', pilicense: 'free' }));
+  const host = 'en.wikipedia.org', j = await getJson(api(host, { titles: name, redirects: '1', prop: 'pageimages', piprop: 'thumbnail|name', pithumbsize: '1280', pilicense: 'free' }));
   const p = j && j.query && (j.query.pages || [])[0];
   if (!p || p.missing || !p.thumbnail || !p.pageimage) return null;
   const c = (await credits(host, [p.pageimage])).get(p.pageimage);
@@ -90,13 +90,13 @@ export async function airportPhoto(code) {
   const wd = (params) => 'https://www.wikidata.org/w/api.php?' + new URLSearchParams({ format: 'json', formatversion: '2', ...params });
   const sr = await getJson(wd({ action: 'query', list: 'search', srsearch: 'haswbstatement:P238=' + iata, srlimit: '3' }));
   const q = sr && sr.query && sr.query.search && sr.query.search[0] && sr.query.search[0].title; if (!q) return null;
-  const en = await getJson(wd({ action: 'wbgetentities', ids: q, props: 'claims|labels', languages: 'he|en' }));
+  const en = await getJson(wd({ action: 'wbgetentities', ids: q, props: 'claims|labels', languages: 'en' }));
   const e = en && en.entities && en.entities[q], c = e && e.claims && e.claims.P18 && e.claims.P18[0], file = c && c.mainsnak && c.mainsnak.datavalue && c.mainsnak.datavalue.value;
   if (!file) return null;
   const j = await getJson(api('commons.wikimedia.org', { titles: 'File:' + file, prop: 'imageinfo', iiprop: 'extmetadata|url', iiurlwidth: '1280', iiextmetadatafilter: 'Artist|LicenseShortName' }));
   const pg = j && j.query && (j.query.pages || [])[0], ii = pg && pg.imageinfo && pg.imageinfo[0], cr = creditOf(ii);
   if (!cr || !ii.thumburl) return null;
-  const name = (e.labels && ((e.labels.he && e.labels.he.value) || (e.labels.en && e.labels.en.value))) || iata;
+  const name = (e.labels && (e.labels.en && e.labels.en.value)) || iata;
   return { src: clean(ii.thumburl), w: ii.thumbwidth, h: ii.thumbheight, title: name, page: 'https://www.wikidata.org/wiki/' + q, by: cr.by, license: cr.license, file: cr.file, iata };
 }
 
@@ -109,7 +109,7 @@ async function kept(key, make, ttl) {
   return v;
 }
 
-// GET /api/photos?p=la,lo,name|la,lo,name&city=רומא
+// GET /api/photos?p=la,lo,name|la,lo,name&city=Rome
 export async function photosApi(req) {
   const url = new URL(req.url);
   const pts = (url.searchParams.get('p') || '').split('|').slice(0, MAX_POINTS).map((s) => { const [a, b, ...n] = s.split(','); return { la: +a, lo: +b, n: n.join(',').slice(0, 60) }; })
