@@ -135,7 +135,7 @@ async function postReport(req, env) {
     const j = plain(await askJson(env, EXTRACT, JSON.stringify({ place, rating: str(b.rating, 10), feedback: raw })));
     if (j && j.skip) return json({ error: 'skip' }, 422);
     if (j && (j.kind === 'tip' || j.kind === 'warn') && typeof j.text === 'string' && j.text.trim()) {
-      r.kind = j.kind; r.text = j.text.trim().slice(0, 160); r.topic = TOPICS.includes(j.topic) ? j.topic : 'כללי';
+      r.kind = j.kind; r.text = j.text.trim().slice(0, 160); r.topic = TOPICS.includes(j.topic) ? j.topic : 'General';
       r.minAge = typeof j.minAge === 'number' ? j.minAge : null; r.maxAge = typeof j.maxAge === 'number' ? j.maxAge : null;
     }
   }

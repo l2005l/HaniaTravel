@@ -1,39 +1,41 @@
 # HaniaTravel
 
-תכנון וליווי של טיול משפחתי: משפחה ויעד, טיסה, יציאה מהבית, מסלול יומי, תקציב, שיתוף וקהילה.
+Family trip planning for anywhere in the world: travelers and destination, flight, leaving home, a day-by-day route, budget, sharing and a trip video. Live at https://travel.hania360.com
 
-- `public/index.html` האפליקציה, עמוד אחד בלי שלב בנייה.
-- `src/worker.js` השרת: Cloudflare Worker עם מסד D1.
-- `migrations/` מבנה המסד.
-- `tests/` בדיקות השרת. הרצה: `npm test` (Node 22).
+- `public/index.html` the app, one page with no build step.
+- `src/worker.js` the server: a Cloudflare Worker with a D1 database.
+- `migrations/` the database schema.
+- `tests/` server tests. Run with `npm test` (Node 22).
 
-## פריסה
+## Deploy
 
-כל דחיפה ל-`main` מריצה בדיקות ואז פורסת ל-Cloudflare. הפריסה יוצרת את מסד הנתונים `haniatravel` אם הוא לא קיים.
+Every push to `main` runs the tests and then deploys to Cloudflare. The deploy creates the `haniatravel` D1 database if it does not exist.
 
-צריך להגדיר פעם אחת ב-GitHub, תחת Settings, Secrets and variables, Actions:
+Set these once in GitHub, under Settings, Secrets and variables, Actions:
 
-| סוד | מאיפה |
-| --- | --- |
-| `CLOUDFLARE_API_TOKEN` | Cloudflare, My Profile, API Tokens. הרשאות עריכה ל-Workers Scripts, ל-D1 ול-Workers AI |
-| `CLOUDFLARE_ACCOUNT_ID` | מופיע בעמוד Workers בחשבון |
+| Secret | Where from |
+|---|---|
+| `CLOUDFLARE_API_TOKEN` | Cloudflare, My Profile, API Tokens. Edit rights for Workers Scripts, D1 and Workers AI |
+| `CLOUDFLARE_ACCOUNT_ID` | Shown on the Workers page of the account |
 
-אחרי הפריסה הראשונה מוסיפים דומיין ב-Cloudflare: ה-Worker `haniatravel`, Settings, Domains and Routes.
+The custom domain `travel.hania360.com` is attached by the route in `wrangler.jsonc` on the first deploy.
 
-## מקורות מידע
+## Data sources
 
-כל מקור הוא רשות. בלי המפתח שלו נקודת הקצה עונה `available: false`, והאפליקציה חוזרת להערכה או לקישור חיצוני. מגדירים ב-Cloudflare, ב-Worker, תחת Settings, Variables and Secrets, כסוד.
+Every source is optional. Without its key the endpoint answers `available: false` and the app falls back to an estimate or an outside link. Set them in Cloudflare, on the Worker, under Settings, Variables and Secrets.
 
-| סוד | מה הוא מפעיל | בלעדיו |
-| --- | --- | --- |
-| `ADMIN_KEY` | כניסת עורך בלשונית קהילה: תור אישור, לחיצות ושימוש | אין כניסת עורך |
-| `TRAVELPAYOUTS_TOKEN` | רשימת טיסות עם מחירים מהיומיים האחרונים | רק קישור ל-Skyscanner |
-| `GOOGLE_KEY` | זמן נסיעה לנתב"ג עם פקקים (Routes API) | הזנה ידנית של הזמן מ-Waze |
+| Secret | What it enables | Without it |
+|---|---|---|
+| `ADMIN_KEY` | Editor sign-in in the Community tab: approval queue, clicks and usage | No editor sign-in |
+| `TRAVELPAYOUTS_TOKEN` | Flight list with prices from the last two days | A Skyscanner link only |
+| `GOOGLE_KEY` | Drive time to the airport with traffic (Routes API) | Manual drive time from a maps app |
 
-`GOOGLE_MONTHLY_CAP` ב-`wrangler.jsonc` עוצר את הפניות ל-Google ב-4,500 בחודש, מתחת למכסה החינמית. `AI_DAILY_CAP` מגביל את הפניות למודל ל-300 ביום.
+`GOOGLE_MONTHLY_CAP` in `wrangler.jsonc` stops calls to Google at 4,500 a month, under the free tier. `AI_DAILY_CAP` limits model calls to 300 a day.
 
-עוד לא מחובר: לוח הזמנים של הרכבת. הטבלה `rail` ונקודת הקצה `/api/train` קיימות, וחסר הייבוא של הנתונים.
+## Health check
 
-## בדיקת מצב
+`/api/health` shows which sources are connected.
 
-`/api/health` מחזיר אילו מקורות מחוברים.
+## Privacy and affiliate links
+
+The app stores the trip on the traveler's own device and, only when sharing is used, on the server. Affiliate links (flights, hotels, tours, data plans) are marked as partner links in the app and never change the price.
