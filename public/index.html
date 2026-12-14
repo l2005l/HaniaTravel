@@ -186,25 +186,28 @@ nav button.on{background:var(--sea-soft);color:var(--ink)}
 .jbtn{width:100%;border:0;border-radius:12px;padding:12px;background:linear-gradient(135deg,#0F2A4D,#1B4F8F);color:#fff;font:700 15px var(--display);cursor:pointer}
 @media (prefers-reduced-motion:reduce){.jc-art .pl,.jc-art .jc-rd{animation:none}.jc-art .pl{offset-distance:50%}}
 </style>
-<script data-cfasync="false" data-cmp-ab="2">
-  (function () {
-      var script = document.createElement("script");
-      script.async = 1;
-      script.setAttribute("data-cmp-ab","2");
-      script.src = 'https://emrldco.com/NTgzNDYw.js?t=583460';
-      document.head.appendChild(script);
-  })();
-</script>
 <script>
-  (function (s, t, a, y, twenty, two) {
-    s.Stay22 = s.Stay22 || {};
-    s.Stay22.params = { lmaID: '6aca87d8a271e168fb2854bf' };
-    twenty = t.createElement(a);
-    two = t.getElementsByTagName(a)[0];
-    twenty.async = 1;
-    twenty.src = y;
-    two.parentNode.insertBefore(twenty, two);
-  })(window, document, 'script', 'https://lma.stay22.com/letmeallez.js');
+/* Partner scripts (affiliate tracking, hotel map) load only after the traveler agrees */
+(function () {
+  var KEY = 'haniatravel_consent', ch = null;
+  try { ch = localStorage.getItem(KEY); } catch (e) {}
+  function load() {
+    var a = document.createElement('script'); a.async = 1; a.setAttribute('data-cfasync', 'false'); a.setAttribute('data-cmp-ab', '2'); a.src = 'https://emrldco.com/NTgzNDYw.js?t=583460'; document.head.appendChild(a);
+    window.Stay22 = window.Stay22 || {}; window.Stay22.params = { lmaID: '6aca87d8a271e168fb2854bf' };
+    var b = document.createElement('script'); b.async = 1; b.src = 'https://lma.stay22.com/letmeallez.js'; document.head.appendChild(b);
+  }
+  if (ch === 'yes') load();
+  if (ch) return;
+  function ask() {
+    var d = document.createElement('div'); d.setAttribute('role', 'region'); d.setAttribute('aria-label', 'Cookies and partner links');
+    d.style.cssText = 'position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#0F2A4D;color:#fff;border-radius:14px;padding:14px;font:15px/1.4 system-ui,sans-serif;box-shadow:0 8px 30px rgba(0,0,0,.3);max-width:560px;margin:0 auto';
+    d.innerHTML = '<p style="margin:0 0 10px">HaniaTravel keeps your trip on your device. With your OK, partner scripts (flight, hotel and tour affiliate tracking) also load and may set cookies. <a href="/privacy.html" style="color:#FFB23F">Privacy</a></p><div style="display:flex;gap:8px"><button id="cy" style="flex:1;min-height:44px;border:0;border-radius:10px;background:#FFB23F;color:#14202A;font-weight:700">OK</button><button id="cn" style="flex:1;min-height:44px;border:1px solid #fff;border-radius:10px;background:none;color:#fff">No thanks</button></div>';
+    document.body.appendChild(d);
+    function pick(v) { try { localStorage.setItem(KEY, v); } catch (e) {} d.remove(); if (v === 'yes') load(); }
+    d.querySelector('#cy').onclick = function () { pick('yes'); }; d.querySelector('#cn').onclick = function () { pick('no'); };
+  }
+  if (document.body) ask(); else document.addEventListener('DOMContentLoaded', ask);
+})();
 </script>
 
 <style>
@@ -974,7 +977,7 @@ function tripTop(){var f=tripCard();if(!f)return '';if(S.tab==='family'||(S.tab=
  var t=(f.match(/<h3>([\s\S]*?)<\/h3>/)||[])[1]||'',n=(f.match(/data-go=|data-act="camguide"/g)||[]).length;
  return '<button class="tcmini" data-act="tcopen">'+t+'<span>'+(n?n+' Things to sort out · ':'')+'Open</span></button>'}
 function newsCard(){if(SEENV===VERSION||S.tab!=='family')return '';return '<details class="card news"><summary><span>✨ <b>What is new</b> · Version '+VERSION+'</span><button data-act="newsok" aria-label="Got it, hide this">✕</button></summary><ul>'+WHATSNEW.map(function(x){return '<li>'+esc(x)+'</li>'}).join('')+'</ul></details>'}
-function verLine(){return (navigator.onLine===false?'<p class="note" role="status" style="text-align:center">No connection. The saved route is available, and prices and offers will update when the connection returns.</p>':'')+'<p class="note" style="text-align:center">HaniaTravel · Version '+VERSION+' · <a href="/d">Destinations</a> · <a href="https://hania360.com/?from=haniatravel" target="_blank" rel="noopener">More from Hania360</a> · <button data-act="newsshow" style="min-height:44px;border:0;background:none;padding:0 4px;color:inherit;text-decoration:underline;font-weight:400">What is new</button></p>'}
+function verLine(){return (navigator.onLine===false?'<p class="note" role="status" style="text-align:center">No connection. The saved route is available, and prices and offers will update when the connection returns.</p>':'')+'<p class="note" style="text-align:center">HaniaTravel · Version '+VERSION+' · <a href="/d">Destinations</a> · <a href="/privacy.html">Privacy</a> · <a href="https://hania360.com/?from=haniatravel" target="_blank" rel="noopener">More from Hania360</a> · <button data-act="newsshow" style="min-height:44px;border:0;background:none;padding:0 4px;color:inherit;text-decoration:underline;font-weight:400">What is new</button></p>'}
 function ev(e){if(EVS[e]||EDUI||ADMIN)return;EVS[e]=1;try{fetch('/api/ev',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({e:e}),keepalive:true}).catch(function(){})}catch(x){}}
 /* a place handed over from another app (Android share sheet) or pasted as a Google Maps link */
 function readShare(){var q;try{q=new URLSearchParams(location.search)}catch(e){return}
