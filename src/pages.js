@@ -1,7 +1,7 @@
 // Server-rendered destination pages, so search engines have real text to read.
 import { BUILTIN } from './builtin.js';
 
-const SITE = 'https://go.hania360.com';
+const SITE = 'https://travel.hania360.com';
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const slugOf = (k) => BUILTIN[k].en.toLowerCase().replace(/[^a-z]+/g, '-');
 export const PAGES = Object.fromEntries(Object.keys(BUILTIN).map((k) => [slugOf(k), k]));
@@ -22,7 +22,7 @@ h1,h2,h3{font-family:'Rubik','Assistant',Arial,sans-serif;letter-spacing:-.01em}
 .c{box-shadow:0 1px 0 rgba(14,30,51,.04),0 8px 24px rgba(14,30,51,.06)}`;
 
 function shell(title, desc, path, body) {
-  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0F2A4D"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${path}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="article"><meta property="og:image" content="${SITE}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta property="og:url" content="${SITE}${path}"><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700;800&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><div class="w"><a class="logo" href="/">Hania<span>Go</span></a>${body}<p class="m">המחירים, הגילים וזמני הביקור בעמוד הם הערכה לתכנון. לפני שמזמינים כדאי לבדוק שעות פתיחה ומחירים מול המקום עצמו. · <a href="/d">כל היעדים</a> · <a href="/">תכנון טיול ב-HaniaGo</a></p></div></body></html>`;
+  return `<!doctype html><html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#0F2A4D"><title>${esc(title)}</title><meta name="description" content="${esc(desc)}"><link rel="canonical" href="${SITE}${path}"><meta property="og:title" content="${esc(title)}"><meta property="og:description" content="${esc(desc)}"><meta property="og:type" content="article"><meta property="og:image" content="${SITE}/og.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta property="og:url" content="${SITE}${path}"><link rel="icon" href="/favicon.ico"><link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Rubik:wght@600;700;800&family=Assistant:wght@400;600;700;800&display=swap" rel="stylesheet"><style>${CSS}</style></head><body><div class="w"><a class="logo" href="/">Hania<span>Go</span></a>${body}<p class="m">המחירים, הגילים וזמני הביקור בעמוד הם הערכה לתכנון. לפני שמזמינים כדאי לבדוק שעות פתיחה ומחירים מול המקום עצמו. · <a href="/d">כל היעדים</a> · <a href="/">תכנון טיול ב-HaniaTravel</a></p></div></body></html>`;
 }
 
 /* a simple day plan: the days in the middle get two places each, close to each other */
@@ -49,7 +49,7 @@ export function destPage(slug) {
 <a class="b" href="/?from=page&dest=${k}">לתכנן טיול ל${esc(d.n)} לפי הגילים שלכם</a>
 <h2>מסלול מוצע ל-${nights + 1} ימים</h2>
 <ol>${days.map((day, i) => `<li><strong>יום ${i + 1}${i === 0 ? ' (הגעה)' : i === nights ? ' (חזרה)' : ''}:</strong> ${day.map((x) => esc(x.n)).join(', ואחר כך ')}.</li>`).join('')}</ol>
-<p class="m">זו נקודת פתיחה. ב-HaniaGo המסלול מותאם לגיל של כל ילד, ולכל יום יש זמני נסיעה, עלות וניווט מוכן.</p>
+<p class="m">זו נקודת פתיחה. ב-HaniaTravel המסלול מותאם לגיל של כל ילד, ולכל יום יש זמני נסיעה, עלות וניווט מוכן.</p>
 ${small.length ? `<h2>לילדים קטנים</h2><p>${small.map((x) => esc(x.n)).join(', ')} מתאימים גם לפעוטות ולילדי גן.</p>` : ''}
 ${free.length ? `<h2>מה אפשר לעשות ב${esc(d.n)} בחינם</h2><p>${free.map((x) => esc(x.n)).join(', ')}.</p>` : ''}
 <h2>כל המקומות</h2>${d.at.map(item).join('')}
@@ -60,7 +60,7 @@ ${free.length ? `<h2>מה אפשר לעשות ב${esc(d.n)} בחינם</h2><p>${
 
 export function indexPage() {
   const body = `<h1>יעדים לטיול משפחתי</h1><p>לכל יעד: מקומות שמתאימים לילדים, גיל מומלץ, מה אפשר לעשות בחינם, ומסלול מוצע לכל יום.</p>${Object.entries(PAGES).map(([slug, k]) => `<div class="c"><h3><a href="/d/${slug}">${esc(BUILTIN[k].n)} עם ילדים</a></h3><p class="m">${BUILTIN[k].at.length} מקומות · ${BUILTIN[k].abroad ? 'חו״ל' : 'בארץ'}</p></div>`).join('')}<a class="b" href="/?from=page">לתכנן טיול לכל יעד אחר</a>`;
-  return shell('יעדים לטיול משפחתי עם ילדים | HaniaGo', 'מסלולים ומקומות לטיול משפחתי בארץ ובחו״ל, לפי גיל הילדים.', '/d', body);
+  return shell('יעדים לטיול משפחתי עם ילדים | HaniaTravel', 'מסלולים ומקומות לטיול משפחתי בארץ ובחו״ל, לפי גיל הילדים.', '/d', body);
 }
 
 export function sitemap() {

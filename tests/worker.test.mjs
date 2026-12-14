@@ -89,7 +89,7 @@ test('rejected and year-old reports are dropped', () => {
 
 test('without provider keys the data endpoints say unavailable instead of failing', async () => {
   const env = { DB: fakeD1() };
-  assert.deepEqual(await (await call(env, 'GET', '/api/flights?dest=FCO&date=2026-11-15')).json(), { available: false, reason: 'no_key' });
+  assert.deepEqual(await (await call(env, 'GET', '/api/flights?from=JFK&dest=FCO&date=2026-11-15')).json(), { available: false, reason: 'no_key' });
   assert.equal((await (await call(env, 'GET', '/api/route?flat=32&flng=34&tlat=32.1&tlng=34.9')).json()).available, false);
   assert.equal((await (await call(env, 'GET', '/api/train?flat=32&flng=34&arrive=2030-01-01T08:00:00Z')).json()).available, false);
   assert.equal((await call(env, 'GET', '/api/flights?dest=xx&date=bad')).status, 400);
@@ -265,7 +265,7 @@ test('a shared view of a trip is stored under a new id and read back by anyone',
 test('destination pages are real pages with a plan, and unknown ones are 404', async () => {
   const env = { DB: fakeD1() };
   const r = await call(env, 'GET', '/d/rome'), t = await r.text();
-  assert.equal(r.status, 200); assert.match(t, /<h1>רומא עם ילדים/); assert.match(t, /הקולוסיאום/); assert.match(t, /rel="canonical" href="https:\/\/go\.hania360\.com\/d\/rome"/);
+  assert.equal(r.status, 200); assert.match(t, /<h1>רומא עם ילדים/); assert.match(t, /הקולוסיאום/); assert.match(t, /rel="canonical" href="https:\/\/travel\.hania360\.com\/d\/rome"/);
   assert.equal((await call(env, 'GET', '/d/nowhere')).status, 404);
   assert.match(await (await call(env, 'GET', '/sitemap.xml')).text(), /\/d\/athens/);
   assert.match(await (await call(env, 'GET', '/robots.txt')).text(), /Sitemap:/);
@@ -287,10 +287,10 @@ test('a photo location becomes a place name, airports are flagged, and lookups a
 test('sharing a link to HaniaGo without the service worker still opens the app with it', async () => {
   const env = { DB: fakeD1() };
   const fd = new FormData(); fd.set('st', 'Shuk'); fd.set('su', 'https://maps.app.goo.gl/abc');
-  const r = await worker.fetch(new Request('https://go.hania360.com/share-in', { method: 'POST', body: fd }), env);
+  const r = await worker.fetch(new Request('https://travel.hania360.com/share-in', { method: 'POST', body: fd }), env);
   assert.equal(r.status, 303); assert.match(r.headers.get('location'), /^\/\?st=Shuk&su=https/);
   const f2 = new FormData(); f2.append('photos', new File([new Uint8Array([1, 2, 3])], 'a.jpg', { type: 'image/jpeg' }));
-  const r2 = await worker.fetch(new Request('https://go.hania360.com/share-in', { method: 'POST', body: f2 }), env);
+  const r2 = await worker.fetch(new Request('https://travel.hania360.com/share-in', { method: 'POST', body: f2 }), env);
   assert.equal(r2.headers.get('location'), '/lab/video.html?shared=lost');
 });
 
@@ -401,7 +401,7 @@ test('a country typed as a destination becomes a choice of its cities', async ()
 
 test('/admin serves the app page', async () => {
   const env = { DB: fakeD1(), ASSETS: { fetch: async (r) => new Response('app ' + new URL(r.url).pathname) } };
-  assert.equal(await (await worker.fetch(new Request('https://go.hania360.com/admin'), env)).text(), 'app /');
+  assert.equal(await (await worker.fetch(new Request('https://travel.hania360.com/admin'), env)).text(), 'app /');
 });
 
 test('multi-stop rain looks at the stop you sleep in that night', async () => {
@@ -417,12 +417,12 @@ test('flights home: from the destination to Tel Aviv, one way, cached apart from
   const env = { DB: fakeD1(), TRAVELPAYOUTS_TOKEN: 't' }, seen = [], real = globalThis.fetch;
   globalThis.fetch = async (u) => { seen.push(new URL(String(u)).searchParams); return new Response(JSON.stringify({ success: true, data: [{ departure_at: '2026-12-24T16:05:00+01:00', price: 612, airline: 'AZ', flight_number: '808', transfers: 0, duration_to: 205, link: '/x' }] })); };
   try {
-    const j = await (await call(env, 'GET', '/api/flights?back=1&dest=FCO&date=2026-12-24&ret=2026-12-30')).json();
+    const j = await (await call(env, 'GET', '/api/flights?back=1&from=JFK&dest=FCO&date=2026-12-24&ret=2026-12-30')).json();
     const q = seen[0];
-    assert.equal(q.get('origin'), 'FCO'); assert.equal(q.get('destination'), 'TLV'); assert.equal(q.get('one_way'), 'true'); assert.equal(q.get('return_at'), null);
+    assert.equal(q.get('origin'), 'FCO'); assert.equal(q.get('destination'), 'JFK'); assert.equal(q.get('one_way'), 'true'); assert.equal(q.get('return_at'), null);
     assert.deepEqual([j.flights[0].dep, j.flights[0].date, j.flights[0].airline + j.flights[0].number], ['16:05', '2026-12-24', 'AZ808']);
-    await call(env, 'GET', '/api/flights?dest=FCO&date=2026-12-24');
-    assert.equal(seen.length, 2); assert.equal(seen[1].get('origin'), 'TLV');
+    await call(env, 'GET', '/api/flights?from=JFK&dest=FCO&date=2026-12-24');
+    assert.equal(seen.length, 2); assert.equal(seen[1].get('origin'), 'JFK');
   } finally { globalThis.fetch = real; }
 });
 

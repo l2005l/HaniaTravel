@@ -1,4 +1,4 @@
-/* HaniaGo: the "where to stay" map. The best area as a circle, walking lines with minutes to what the family asked for,
+/* HaniaTravel: the "where to stay" map. The best area as a circle, walking lines with minutes to what the family asked for,
    the hotels numbered as in the list. MapLibre (vendored) on OpenFreeMap, Hebrew labels where the map has them. */
 (function () {
   'use strict';

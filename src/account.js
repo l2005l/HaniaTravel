@@ -1,4 +1,4 @@
-// Optional Hania360 account (Hania Pass). HaniaGo never requires it. A signed-in person
+// Optional Hania360 account (Hania Pass). HaniaTravel never requires it. A signed-in person
 // can save the trip in their account, and Hania Today then shows the next trip.
 // Who is signed in is asked of Hania Pass (Service Binding env.PASS) with the browser's
 // own cookie. With no binding the feature is off. Trip keys and device ids never leave.

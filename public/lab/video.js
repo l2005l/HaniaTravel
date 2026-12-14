@@ -49,11 +49,11 @@ async function onFiles(list){
 $('files').addEventListener('change',function(e){fromShare=false;onFiles(e.target.files);e.target.value=''});
 (async function shared(){var q=new URLSearchParams(location.search),n=q.get('shared');if(!n)return;
   try{history.replaceState(null,'',location.pathname)}catch(e){}
-  if(n==='lost'){diag('<span class="err">התמונות ששיתפתם לא נשמרו. פתחו את HaniaGo פעם אחת מהמסך הראשי ונסו לשתף שוב.</span>');return}
-  try{var c=await caches.open('haniago-shared'),ks=await c.keys(),fs=[];
+  if(n==='lost'){diag('<span class="err">התמונות ששיתפתם לא נשמרו. פתחו את HaniaTravel פעם אחת מהמסך הראשי ונסו לשתף שוב.</span>');return}
+  try{var c=await caches.open('haniatravel-shared'),ks=await c.keys(),fs=[];
     for(var i=0;i<ks.length;i++){var r=await c.match(ks[i]);if(!r)continue;var b=await r.blob();
       fs.push(new File([b],decodeURIComponent(r.headers.get('x-name')||'photo.jpg'),{type:b.type||'image/jpeg',lastModified:+(r.headers.get('x-modified')||0)||Date.now()}))}
-    await caches.delete('haniago-shared');
+    await caches.delete('haniatravel-shared');
     if(fs.length){fromShare=true;onFiles(fs)}else diag('<span class="err">לא הגיעו תמונות מהשיתוף. נסו שוב.</span>')}
   catch(e){diag('<span class="err">לא הצלחתי לקרוא את התמונות ששיתפתם.</span>')}})();
 function diag(h){$('diag').hidden=false;$('diag').innerHTML=h}
@@ -91,15 +91,15 @@ function span(){var t=photos.filter(function(p){return p.time}).map(function(p){
   return d>14?'<br><b>התמונות מתפרסות על '+d+' ימים.</b> אם זה לא טיול אחד, בחרו רק את התמונות מהטיול.':''}
 async function build(picked,demo){
   if(busy)return;busy=true;fromShare=fromShare&&!demo;$('make').disabled=true;
-  // Photos without GPS: borrow the place from HaniaGo's live trip log (taken on this phone, while the app was open)
-  var TRK=[],trk=0;try{TRK=JSON.parse(localStorage.getItem('haniago_track')||'[]').map(function(t){var m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(t.w||'');return m?{t:new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime(),la:+t.la,lo:+t.lo}:null}).filter(Boolean)}catch(e){}
+  // Photos without GPS: borrow the place from HaniaTravel's live trip log (taken on this phone, while the app was open)
+  var TRK=[],trk=0;try{TRK=JSON.parse(localStorage.getItem('haniatravel_track')||'[]').map(function(t){var m=/^(\d{4})-(\d\d)-(\d\d) (\d\d):(\d\d)$/.exec(t.w||'');return m?{t:new Date(+m[1],m[2]-1,+m[3],+m[4],+m[5]).getTime(),la:+t.la,lo:+t.lo}:null}).filter(Boolean)}catch(e){}
   if(TRK.length)photos.forEach(function(p){if(p.lat!=null||!p.time)return;var b=null,bd=45*60e3;TRK.forEach(function(t){var d=Math.abs(t.t-p.time);if(d<=bd){bd=d;b=t}});if(b){p.lat=b.la;p.lng=b.lo;p.trk=1;trk++}});
   var timed=photos.filter(function(p){return p.time}).length,geo=photos.filter(function(p){return p.lat!=null}).length;
   photos.sort(function(a,b){return (a.time||8e15)-(b.time||8e15)||a.order-b.order});
   var cut=0;if(photos.length>MAX){cut=photos.length-MAX;var keep=[];for(var i=0;i<MAX;i++)keep.push(photos[Math.floor(i*photos.length/MAX)]);photos=keep}
   thumbs();
-  diag((demo?'דוגמה: ':'')+photos.length+' תמונות'+(cut?' (מתוך '+picked+'. נבחרו 80 בפיזור שווה לאורך הטיול)':'')+'<br>תאריך צילום: '+timed+' · מיקום: '+geo+(trk?' ('+trk+' מהמסלול החי ב-HaniaGo)':'')+
-    (geo<photos.length/2&&!demo?'<br><b>לרוב התמונות אין מיקום.</b> הסרטון ייבנה לפי תאריכי הצילום, ואם שמרתם מסלול ב-HaniaGo, גם לפי המקומות שבו. בטיול הבא כדאי להפעיל שמירת מיקום בהגדרות המצלמה.'+(fromShare?(photos.some(function(p){return p.gps})?' הגלריה הסירה את המיקום: בדקו בהגדרות השיתוף שלה שהאפשרות "הסרת מיקום" כבויה.':' המצלמה לא שמרה מיקום בתמונות האלה.'):' ייתכן שהמצלמה לא שמרה מיקום, או שהטלפון הסיר אותו כי התמונות נבחרו מתוך אתר. שיתוף מהגלריה ל-HaniaGo שומר על המיקום.'):'')+span());
+  diag((demo?'דוגמה: ':'')+photos.length+' תמונות'+(cut?' (מתוך '+picked+'. נבחרו 80 בפיזור שווה לאורך הטיול)':'')+'<br>תאריך צילום: '+timed+' · מיקום: '+geo+(trk?' ('+trk+' מהמסלול החי ב-HaniaTravel)':'')+
+    (geo<photos.length/2&&!demo?'<br><b>לרוב התמונות אין מיקום.</b> הסרטון ייבנה לפי תאריכי הצילום, ואם שמרתם מסלול ב-HaniaTravel, גם לפי המקומות שבו. בטיול הבא כדאי להפעיל שמירת מיקום בהגדרות המצלמה.'+(fromShare?(photos.some(function(p){return p.gps})?' הגלריה הסירה את המיקום: בדקו בהגדרות השיתוף שלה שהאפשרות "הסרת מיקום" כבויה.':' המצלמה לא שמרה מיקום בתמונות האלה.'):' ייתכן שהמצלמה לא שמרה מיקום, או שהטלפון הסיר אותו כי התמונות נבחרו מתוך אתר. שיתוף מהגלריה ל-HaniaTravel שומר על המיקום.'):'')+span());
   // 1. places: consecutive photos taken within 400 m on the same day
   var cl=[],cur=null;
   photos.forEach(function(p){var dk=p.time?dayKey(p.time):(cur?cur.day:'');
@@ -113,8 +113,8 @@ async function build(picked,demo){
     var c=withGeo[k],w=await where(c.la,c.lo);c.w=w;
     c.name=w.found?(w.airport?(w.cc==='IL'?'נתב"ג':(w.name||'שדה התעופה')):(w.name||w.city)):'';c.city=w.city||'';c.cc=w.cc||'';c.airport=!!w.airport}
   diag($('diag').innerHTML.split('<br>זיהוי')[0]);
-  // 2b. the route saved in HaniaGo: its names for nearby photos, and its places for photos with no location
-  var PL=null;try{PL=JSON.parse(localStorage.getItem('haniago_plan')||'null')}catch(e){}
+  // 2b. the route saved in HaniaTravel: its names for nearby photos, and its places for photos with no location
+  var PL=null;try{PL=JSON.parse(localStorage.getItem('haniatravel_plan')||'null')}catch(e){}
   var guessed=0,inTrip=0;
   if(PL&&PL.date&&PL.days&&!demo){
     var t0=new Date(PL.date+'T12:00:00').getTime(),dIdx=function(k){return k?Math.round((new Date(k+'T12:00:00').getTime()-t0)/864e5):-1};
@@ -149,7 +149,7 @@ function showStory(){
     var names=[];h.cls.forEach(function(c){if(c.name&&names.indexOf(c.name)<0)names.push(c.name)});
     var n=h.cls.reduce(function(s,c){return s+c.photos.length},0);
     return '<div><span><b>'+esc(h.title)+'</b> <span class="sub">'+esc(h.sub)+'</span><span class="sub">'+(names.length?esc(names.join(' · ')):'בלי מיקום')+'</span></span><span>'+n+'</span></div>'}).join('')+
-    '<p class="muted">'+(story.guessed?story.guessed+' תמונות בלי מיקום שובצו לפי המסלול ששמרתם ב-HaniaGo ולפי שעת הצילום, ולכן השיבוץ שלהן משוער. ':'')+(story.plan?'תמונות שצולמו ליד מקום מהמסלול מקבלות את השם שלו. ':'')+'שאר השמות מגיעים מהמפה הפתוחה OpenStreetMap ולפעמים יהיו כלליים, כמו שם רחוב.</p>'}
+    '<p class="muted">'+(story.guessed?story.guessed+' תמונות בלי מיקום שובצו לפי המסלול ששמרתם ב-HaniaTravel ולפי שעת הצילום, ולכן השיבוץ שלהן משוער. ':'')+(story.plan?'תמונות שצולמו ליד מקום מהמסלול מקבלות את השם שלו. ':'')+'שאר השמות מגיעים מהמפה הפתוחה OpenStreetMap ולפעמים יהיו כלליים, כמו שם רחוב.</p>'}
 
 // ---------- music ----------
 function ctx(){if(!actx)actx=new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}
@@ -208,9 +208,9 @@ function drawScene(x,o,u){
       x.globalAlpha=B*ease((u-.3)/.25);
       x.fillStyle='rgba(255,255,255,.96)';roundRect(x,70,H/2+60,W-140,300,32);x.fill();
       text(x,'את הטיול הזה תכננו ב-',W/2,H/2+128,'600 32px Assistant, sans-serif',INK);
-      text(x,'HaniaGo',W/2,H/2+210,'700 76px Rubik, Assistant, sans-serif',SEA);
+      text(x,'HaniaTravel',W/2,H/2+210,'700 76px Rubik, Assistant, sans-serif',SEA);
       text(x,'תכנון טיולים, מהבית ועד המלון',W/2,H/2+262,'600 28px Assistant, sans-serif',INK);
-      text(x,'go.hania360.com',W/2,H/2+318,'700 34px Assistant, sans-serif',SEA)}
+      text(x,'travel.hania360.com',W/2,H/2+318,'700 34px Assistant, sans-serif',SEA)}
     return}
   if(o.k==='chapter')drawChapter(x,o.h,u,B)}
 function drawChapter(x,h,u,B){
@@ -277,13 +277,13 @@ async function make(){
   try{src.stop()}catch(e){}try{if(wake)wake.release()}catch(e){}
   var type=(rec.mimeType||mime||'video/webm').split(';')[0],ext=type.indexOf('mp4')>=0?'mp4':'webm';
   var blob=new Blob(chunks,{type:type});if(outURL)URL.revokeObjectURL(outURL);outURL=URL.createObjectURL(blob);
-  outFile=new File([blob],'haniago-trip.'+ext,{type:type});
+  outFile=new File([blob],'haniatravel-trip.'+ext,{type:type});
   cv.hidden=true;$('prog').hidden=true;var v=$('out');v.src=outURL;v.hidden=false;
   $('save').href=outURL;$('save').download=outFile.name;$('done').hidden=false;$('make').disabled=false;
   var can=false;try{can=!!(navigator.canShare&&navigator.canShare({files:[outFile]}))}catch(e){}$('share').hidden=!can;
   $('fmt').textContent='פורמט: '+ext.toUpperCase()+' · '+(blob.size/1048576).toFixed(1)+' MB · '+Math.round(pl.len)+' שניות'+(ext==='webm'?'. קובץ WEBM לא תמיד נפתח בוואטסאפ ובאייפון.':'');
   ev('video_make')}
-var CAPTION=function(){return 'הטיול שלנו ל'+story.dest+'. תכננו אותו ב-HaniaGo, מתכנן טיולים למשפחות: https://go.hania360.com/?from=video'};
+var CAPTION=function(){return 'הטיול שלנו ל'+story.dest+'. תכננו אותו ב-HaniaTravel, מתכנן טיולים למשפחות: https://travel.hania360.com/?from=video'};
 $('share').addEventListener('click',function(){if(!outFile||!navigator.share)return;
   navigator.share({files:[outFile],text:CAPTION()}).then(function(){ev('video_share')}).catch(function(){})});
 $('save').addEventListener('click',function(){$('saved').hidden=false});

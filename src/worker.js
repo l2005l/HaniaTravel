@@ -5,7 +5,7 @@ import { listAlerts, createAlert, deleteAlert, syncEndpoint, runAlerts, takeAler
 import { destPage, indexPage, sitemap } from './pages.js';
 import { photosApi, imgApi } from './photos.js';
 import { postStay } from './stay.js';
-// HaniaGo API. Every external data source is optional: without its key the
+// HaniaTravel API. Every external data source is optional: without its key the
 // endpoint answers {available:false} and the app falls back to its own estimate.
 const TOPICS = ['תורים', 'עגלה', 'חום', 'מחיר', 'בטיחות', 'גיל', 'אוכל', 'כללי'];
 const DAY = 864e5;
@@ -146,7 +146,7 @@ async function postReport(req, env) {
     .bind(id, d, dest, place, r.kind, r.topic, r.text, r.minAge, r.maxAge, src, str(b.srcName, 80), Date.now()).run();
   return json({ ok: true, kind: r.kind, topic: r.topic, text: r.text });
 }
-// Public totals only (no people, no keys): lets the Hania360 usage page show HaniaGo too.
+// Public totals only (no people, no keys): lets the Hania360 usage page show HaniaTravel too.
 async function pulse(req, env) {
   const rows = (await env.DB.prepare("SELECT k,n FROM counters WHERE k LIKE 'ev:%'").all()).results;
   const day = sumEvents(rows, 1), wk = sumEvents(rows, 7);
@@ -209,11 +209,12 @@ export function mapFlights(data, marker = '') {
 }
 async function getFlights(req, env, url) {
   const dest = str(url.searchParams.get('dest'), 3).toUpperCase(), date = str(url.searchParams.get('date'), 10), back = url.searchParams.get('back') === '1', ret = back ? '' : str(url.searchParams.get('ret'), 10), direct = url.searchParams.get('direct') === '1', near = !ret && url.searchParams.get('near') === '1';
-  if (!/^[A-Z]{3}$/.test(dest) || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('params');
+  const from = str(url.searchParams.get('from'), 3).toUpperCase();
+  if (!/^[A-Z]{3}$/.test(dest) || !/^[A-Z]{3}$/.test(from) || from === dest || !/^\d{4}-\d{2}-\d{2}$/.test(date)) return bad('params');
   if (!env.TRAVELPAYOUTS_TOKEN) return json({ available: false, reason: 'no_key' });
-  const k = 'fl2:' + (near ? 'near:' : '') + (back ? 'back:' : '') + dest + ':' + date + ':' + ret + ':' + (direct ? 1 : 0);
+  const k = 'fl3:' + from + ':' + (near ? 'near:' : '') + (back ? 'back:' : '') + dest + ':' + date + ':' + ret + ':' + (direct ? 1 : 0);
   const hit = await cacheGet(env, k); if (hit) return json(hit);
-  const q = new URLSearchParams({ origin: back ? dest : 'TLV', destination: back ? 'TLV' : dest, departure_at: near ? date.slice(0, 7) : date, currency: 'ils', sorting: 'price', direct: String(direct), limit: near ? '100' : '20', one_way: ret ? 'false' : 'true', token: env.TRAVELPAYOUTS_TOKEN });
+  const q = new URLSearchParams({ origin: back ? dest : from, destination: back ? from : dest, departure_at: near ? date.slice(0, 7) : date, currency: 'ils', sorting: 'price', direct: String(direct), limit: near ? '100' : '20', one_way: ret ? 'false' : 'true', token: env.TRAVELPAYOUTS_TOKEN });
   if (/^\d{4}-\d{2}-\d{2}$/.test(ret)) q.set('return_at', ret);
   try {
     const r = await fetch('https://api.travelpayouts.com/aviasales/v3/prices_for_dates?' + q, { headers: { 'accept-encoding': 'gzip, deflate' } });
@@ -230,17 +231,17 @@ async function getFlights(req, env, url) {
 
 /* ---- route time with traffic or transit: Google Routes, capped to the free allowance ---- */
 async function getRoute(req, env, url) {
-  const p = (n) => num(url.searchParams.get(n)), from = [p('flat'), p('flng')], to = [p('tlat'), p('tlng')], faddr = str(url.searchParams.get('faddr'), 60);
+  const p = (n) => num(url.searchParams.get(n)), from = [p('flat'), p('flng')], to = [p('tlat'), p('tlng')], faddr = str(url.searchParams.get('faddr'), 80), taddr = str(url.searchParams.get('taddr'), 80);
   const mode = url.searchParams.get('mode') === 'transit' ? 'TRANSIT' : 'DRIVE', depart = str(url.searchParams.get('depart'), 30);
-  if (to.some((v) => v == null) || (!faddr && from.some((v) => v == null))) return bad('params');
+  if ((!taddr && to.some((v) => v == null)) || (!faddr && from.some((v) => v == null))) return bad('params');
   if (!env.GOOGLE_KEY) return json({ available: false, reason: 'no_key' });
-  const k = 'rt:' + (faddr ? faddr.toLowerCase() + ',' : '') + (faddr ? to : [...from, ...to]).map((v) => v.toFixed(3)).join(',') + ':' + mode + ':' + depart.slice(0, 13);
+  const k = 'rt:' + (faddr ? faddr.toLowerCase() + ',' : '') + (taddr ? taddr.toLowerCase() : (faddr ? to : [...from, ...to]).map((v) => (v == null ? 0 : v).toFixed(3)).join(',')) + ':' + mode + ':' + depart.slice(0, 13);
   const fresh = url.searchParams.get('fresh') === '1', hit = await cacheGet(env, k); if (hit && (!fresh || Date.now() - (hit.checkedAt || 0) < 5 * 60e3)) return json(hit);
   const month = 'google:' + today().slice(0, 7);
   if (await count(env, month) >= +(env.GOOGLE_MONTHLY_CAP || 4500)) return json({ available: false, reason: 'cap' });
   await bump(env, month);
   const ll = (a) => ({ location: { latLng: { latitude: a[0], longitude: a[1] } } });
-  const body = { origin: faddr ? { address: faddr + ', Israel' } : ll(from), destination: ll(to), travelMode: mode };
+  const body = { origin: faddr ? { address: faddr } : ll(from), destination: taddr ? { address: taddr } : ll(to), travelMode: mode };
   if (mode === 'DRIVE') body.routingPreference = 'TRAFFIC_AWARE';
   if (depart && Date.parse(depart) > Date.now()) body.departureTime = new Date(depart).toISOString();
   try {
@@ -492,7 +493,7 @@ async function searchPlace(env, q, city, la, lo) {
   const near = la != null && lo != null, k = 'geo3:' + q.toLowerCase() + '|' + city.toLowerCase() + (near ? ':' + la.toFixed(1) + ',' + lo.toFixed(1) : '');
   const hit = await cacheGet(env, k); if (hit) return hit;
   if (await bump(env, 'geo:' + today()) > 2000) return { found: false, reason: 'limit' };
-  const get = async (u) => { try { const r = await fetch(u, { headers: { 'user-agent': 'HaniaGo/1.0 (https://go.hania360.com)', 'accept-language': 'he,en' } }); return r.ok ? await r.json() : null; } catch { return null; } };
+  const get = async (u) => { try { const r = await fetch(u, { headers: { 'user-agent': 'HaniaTravel/1.0 (https://travel.hania360.com)', 'accept-language': 'he,en' } }); return r.ok ? await r.json() : null; } catch { return null; } };
   const full = city && !q.toLowerCase().includes(city.toLowerCase()) ? q + ', ' + city : q;
   const nom = 'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=3&q=', box = near ? '&viewbox=' + [lo - 0.7, la + 0.7, lo + 0.7, la - 0.7].map((v) => v.toFixed(3)).join(',') + '&bounded=1' : '';
   const ph = (t) => 'https://photon.komoot.io/api/?limit=3&q=' + encodeURIComponent(t) + (near ? '&lat=' + la + '&lon=' + lo : '');
@@ -521,7 +522,7 @@ async function getWhere(req, env, url) {
   const k = 'wh2:' + la.toFixed(3) + ',' + lo.toFixed(3), hit = await cacheGet(env, k); if (hit) return json(hit);
   if (await bump(env, 'geo:' + today()) > 2000) return json({ found: false, reason: 'limit' });
   let j = null;
-  try { const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=' + la.toFixed(5) + '&lon=' + lo.toFixed(5), { headers: { 'user-agent': 'HaniaGo/1.0 (https://go.hania360.com)', 'accept-language': 'he,en' } }); j = r.ok ? await r.json() : null; } catch { j = null; }
+  try { const r = await fetch('https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&addressdetails=1&lat=' + la.toFixed(5) + '&lon=' + lo.toFixed(5), { headers: { 'user-agent': 'HaniaTravel/1.0 (https://travel.hania360.com)', 'accept-language': 'he,en' } }); j = r.ok ? await r.json() : null; } catch { j = null; }
   const out = mapWhere(j);
   if (j) await cachePut(env, k, out, 180 * 864e5);
   return json(out);
@@ -581,7 +582,7 @@ export function mapNomCity(list) {
 }
 async function nomCities(q) {
   try {
-    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&namedetails=1&q=' + encodeURIComponent(q), { headers: { 'user-agent': 'HaniaGo/1.0 (https://go.hania360.com)', 'accept-language': 'he,en' } });
+    const r = await fetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&addressdetails=1&namedetails=1&q=' + encodeURIComponent(q), { headers: { 'user-agent': 'HaniaTravel/1.0 (https://travel.hania360.com)', 'accept-language': 'he,en' } });
     return r.ok ? mapNomCity(await r.json()) : [];
   } catch { return []; }
 }
@@ -723,7 +724,7 @@ export async function budgetAlert(env, now = Date.now()) {
   if (used < 0.8 * AI_CAP(env)) return false;
   const row = await env.DB.prepare("SELECT v FROM kv WHERE k='admin_push'").first(); if (!row) return false;
   if ((await bump(env, 'aialert:' + d)) > 1) return false;
-  await env.DB.prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('admin_msg',?)").bind(JSON.stringify({ d, title: 'HaniaGo: מכסת ה-AI כמעט נגמרה', body: 'היום נוצלו ' + used + ' מתוך ' + AI_CAP(env) + ' בניות. מה שמעבר לזה נכנס לתור של הלילה. אם זה קורה הרבה, כדאי להגדיל את AI_DAILY_CAP.', url: '/admin' })).run();
+  await env.DB.prepare("INSERT OR REPLACE INTO kv (k,v) VALUES ('admin_msg',?)").bind(JSON.stringify({ d, title: 'HaniaTravel: מכסת ה-AI כמעט נגמרה', body: 'היום נוצלו ' + used + ' מתוך ' + AI_CAP(env) + ' בניות. מה שמעבר לזה נכנס לתור של הלילה. אם זה קורה הרבה, כדאי להגדיל את AI_DAILY_CAP.', url: '/admin' })).run();
   await wake(env, row.v);
   return true;
 }
@@ -759,14 +760,14 @@ async function pushMsg(req, env) {
   if (ad && ad.v === ep) { const m = await env.DB.prepare("SELECT v FROM kv WHERE k='admin_msg'").first(); if (m) { await env.DB.prepare("DELETE FROM kv WHERE k='admin_msg'").run(); const o = JSON.parse(m.v); return json({ title: o.title, body: o.body, url: o.url }); } }
   const r = await env.DB.prepare('SELECT msg FROM push_subs WHERE id=?').bind(await subId(ep)).first();
   const m = r && r.msg ? JSON.parse(r.msg) : null;
-  return json(m ? { title: m.title, body: m.body, url: m.url } : { title: 'HaniaGo', body: 'יש עדכון לטיול שלכם.', url: '/' });
+  return json(m ? { title: m.title, body: m.body, url: m.url } : { title: 'HaniaTravel', body: 'יש עדכון לטיול שלכם.', url: '/' });
 }
 async function pushTest(req, env) {
   const b = await req.json().catch(() => null), ep = b && b.endpoint; if (!okEndpoint(ep)) return bad('sub');
   const id = await subId(ep);
   if (!(await env.DB.prepare('SELECT 1 AS y FROM push_subs WHERE id=?').bind(id).first())) return bad('sub', 404);
   if (await bump(env, 'ptest:' + id + ':' + today()) > 5) return json({ error: 'limit' }, 429);
-  await env.DB.prepare('UPDATE push_subs SET msg=? WHERE id=?').bind(JSON.stringify({ title: 'ההתראות של HaniaGo פועלות', body: 'כך ייראו התזכורות לטיול: לפני הטיסה, בערב לפני כל יום, ואחרי החזרה.', url: '/' }), id).run();
+  await env.DB.prepare('UPDATE push_subs SET msg=? WHERE id=?').bind(JSON.stringify({ title: 'ההתראות של HaniaTravel פועלות', body: 'כך ייראו התזכורות לטיול: לפני הטיסה, בערב לפני כל יום, ואחרי החזרה.', url: '/' }), id).run();
   return json({ ok: await wake(env, ep) });
 }
 async function rainTomorrow(env, la, lo, day) {
@@ -797,7 +798,7 @@ export async function runReminders(env, now = Date.now()) {
   return n;
 }
 
-/* ---- share to HaniaGo when the service worker is not active: links still open, photos are not kept ---- */
+/* ---- share to HaniaTravel when the service worker is not active: links still open, photos are not kept ---- */
 async function shareInFallback(req) {
   const to = (p) => new Response(null, { status: 303, headers: { location: p } });
   if (req.method !== 'POST') return to('/');
@@ -813,7 +814,7 @@ export default {
   async fetch(req, env, ctx) {
     const url = new URL(req.url);
     const html = (t, type = 'text/html; charset=utf-8') => new Response(t, { headers: { 'content-type': type, 'cache-control': 'public, max-age=3600' } });
-    if (url.pathname === '/robots.txt') return html('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://go.hania360.com/sitemap.xml\n', 'text/plain; charset=utf-8');
+    if (url.pathname === '/robots.txt') return html('User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://travel.hania360.com/sitemap.xml\n', 'text/plain; charset=utf-8');
     if (url.pathname === '/sitemap.xml') return html(sitemap(), 'application/xml; charset=utf-8');
     if (url.pathname === '/d' || url.pathname === '/d/') return html(indexPage());
     if (url.pathname.startsWith('/d/')) { const pg = destPage(url.pathname.slice(3).replace(/\/$/, '')); return pg ? html(pg) : new Response('Not found', { status: 404 }); }

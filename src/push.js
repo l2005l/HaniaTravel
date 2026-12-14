@@ -22,7 +22,7 @@ export async function vapid(env) {
 export async function vapidHeader(env, endpoint, now = Date.now()) {
   const v = await vapid(env), key = await crypto.subtle.importKey('jwk', v.jwk, { name: 'ECDSA', namedCurve: 'P-256' }, false, ['sign']);
   const part = (o) => b64u(enc.encode(JSON.stringify(o)));
-  const body = part({ typ: 'JWT', alg: 'ES256' }) + '.' + part({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: 'https://go.hania360.com' });
+  const body = part({ typ: 'JWT', alg: 'ES256' }) + '.' + part({ aud: new URL(endpoint).origin, exp: Math.floor(now / 1000) + 12 * 3600, sub: 'https://travel.hania360.com' });
   const sig = await crypto.subtle.sign({ name: 'ECDSA', hash: 'SHA-256' }, key, enc.encode(body));
   return 'vapid t=' + body + '.' + b64u(sig) + ', k=' + v.pub;
 }

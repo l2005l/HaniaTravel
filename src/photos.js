@@ -3,7 +3,7 @@
 // under every photo. A place is found by its coordinates: first a Hebrew article near it that shares a word with
 // its name, then the nearest English article with a photo. Answers are kept at the edge for a month.
 
-const UA = { 'user-agent': 'HaniaGo/1.0 (https://go.hania360.com; trip photos shown with credit)' };
+const UA = { 'user-agent': 'HaniaTravel/1.0 (https://travel.hania360.com; trip photos shown with credit)' };
 const MAX_POINTS = 12;
 
 const api = (host, params) => 'https://' + host + '/w/api.php?' + new URLSearchParams({ action: 'query', format: 'json', formatversion: '2', ...params });
@@ -102,7 +102,7 @@ export async function airportPhoto(code) {
 
 const json = (o, status = 200, cache = 'no-store') => new Response(JSON.stringify(o), { status, headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': cache } });
 async function kept(key, make, ttl) {
-  const c = typeof caches !== 'undefined' ? caches.default : null, req = new Request('https://go.hania360.com/__photo/v2/' + encodeURIComponent(key));
+  const c = typeof caches !== 'undefined' ? caches.default : null, req = new Request('https://travel.hania360.com/__photo/v2/' + encodeURIComponent(key));
   if (c) { const hit = await c.match(req); if (hit) return hit.json(); }
   const v = await make();
   if (c) await c.put(req, new Response(JSON.stringify(v), { headers: { 'cache-control': 'public, max-age=' + (v ? ttl : 3 * 86400) } }));

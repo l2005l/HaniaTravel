@@ -1,4 +1,4 @@
-// HaniaGo: the trip in motion.
+// HaniaTravel: the trip in motion.
 // A full-screen globe (MapLibre with OpenFreeMap tiles, both free): the flight from Ben Gurion to the destination
 // as a moving plane with day and night on the globe, what the window shows, and the sunset or sunrise on the way;
 // then the landing, and each day of the route drawn stop by stop with a photo of every place (free licence, with
@@ -408,7 +408,7 @@
     var depIL = clock(rt && tz ? tz : 'Asia/Jerusalem', dep), arr = new Date(dep.getTime() + mins * 6e4);
     var sheet = J.el.querySelector('.jy-sheet');
     sheet.innerHTML = '<div class="jy-pass">'
-      + '<div class="hd"><span>HaniaGo · ' + (rt ? 'טיסת חזור' : 'טיסה ל' + esc(d.dest.n)) + (F.no ? ' · ' + esc(F.no) : '') + '</span><span>' + esc(dayText(dep)) + '</span></div>'
+      + '<div class="hd"><span>HaniaTravel · ' + (rt ? 'טיסת חזור' : 'טיסה ל' + esc(d.dest.n)) + (F.no ? ' · ' + esc(F.no) : '') + '</span><span>' + esc(dayText(dep)) + '</span></div>'
       + '<div class="jy-rt"><div class="ap"><b>' + esc(F.cA || '✈') + '</b><span>' + esc(F.fromN) + ' ' + depIL + '</span></div><div class="trk"><s></s><i>' + PLANE_SVG + '</i></div><div class="ap"><b>' + esc(F.cB || '✈') + '</b><span>' + esc(F.toN) + ' ' + clock(rt ? 'Asia/Jerusalem' : (tz || 'Asia/Jerusalem'), arr) + '</span></div></div>'
       + '<div class="jy-aph" data-aph hidden></div>'
       + (F.hub ? '<p class="sun" style="background:#E6EDF8;color:#0B5A66;margin-top:0">🛬 עצירה ב' + esc(F.hub.n) + ' (' + F.hub.code + ') בדרך. הזמן כולל את העצירה.</p>' : '')
@@ -884,8 +884,8 @@
     g.font = '600 32px ' + FONT; g.fillStyle = '#D3DFF0'; g.fillText(wrap(g, sc.s, W - 88, 1)[0] || '', W - 44, y + 52);
     g.globalAlpha = 1;
     if (sc.im && sc.ph) { g.font = '500 19px ' + FONT; g.fillStyle = 'rgba(255,255,255,.75)'; g.fillText(wrap(g, credLine(sc.ph), W - 88, 1)[0], W - 44, H - 40); }
-    if (sc.end) { g.textAlign = 'left'; g.font = '800 30px ' + FONT; g.fillStyle = '#FFB23F'; g.fillText('HaniaGo', 44, H - 40); }
-    g.textAlign = 'left'; g.font = '800 28px ' + FONT; g.fillStyle = '#FFB23F'; if (!sc.end) g.fillText('HaniaGo', 44, 70);
+    if (sc.end) { g.textAlign = 'left'; g.font = '800 30px ' + FONT; g.fillStyle = '#FFB23F'; g.fillText('HaniaTravel', 44, H - 40); }
+    g.textAlign = 'left'; g.font = '800 28px ' + FONT; g.fillStyle = '#FFB23F'; if (!sc.end) g.fillText('HaniaTravel', 44, 70);
   }
   function badge(g, x, y, txt, bg, fg, size) {
     g.font = '800 ' + (size || 24) + 'px ' + FONT; var w = g.measureText(txt).width + 22, h = (size || 24) + 12;
@@ -897,7 +897,7 @@
     var top = g.createLinearGradient(0, 0, 0, 260); top.addColorStop(0, 'rgba(6,19,29,.88)'); top.addColorStop(1, 'rgba(6,19,29,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 260);
     g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '800 58px ' + FONT; g.fillText(title, W - 44, 104);
     g.font = '600 30px ' + FONT; g.fillStyle = '#D3DFF0'; g.fillText(dayText(F.dep) + ', ' + num(F.dist) + ' ק״מ, ' + dur(F.mins), W - 44, 152);
-    g.textAlign = 'left'; g.font = '800 28px ' + FONT; g.fillStyle = '#FFB23F'; g.fillText('HaniaGo', 44, 100);
+    g.textAlign = 'left'; g.font = '800 28px ' + FONT; g.fillStyle = '#FFB23F'; g.fillText('HaniaTravel', 44, 100);
     var y0 = H - 330, x0 = 32, pw = W - 64;
     g.save(); g.shadowColor = 'rgba(0,0,0,.4)'; g.shadowBlur = 24; g.fillStyle = '#FFFDF7'; rr(g, x0, y0, pw, 290, 26); g.fill(); g.restore();
     var t = new Date(F.dep.getTime() + p * F.mins * 6e4), alt = sunAlt(F.pos || F.A, t), sk = skyOf(alt), wx = x0 + 28, wy = y0 + 28, ww = 132, wh = 172;
@@ -923,7 +923,7 @@
     g.strokeStyle = '#FFB23F'; g.beginPath(); g.moveTo(bx1, by); g.lineTo(px, by); g.stroke();
     g.save(); g.translate(px, by); g.rotate(-Math.PI / 2); g.scale(1.7, 1.7); g.translate(-12, -12.5); g.fillStyle = '#1B4F8F'; g.fill(new Path2D(PLANE_PATH)); g.restore();
     g.font = '800 24px ' + FONT; g.fillStyle = '#0E1E33'; g.textAlign = 'right'; g.fillText(F.cA || '', bx1, by - 18); g.textAlign = 'left'; g.fillText(F.cB || '', bx0, by - 18);
-    g.textAlign = 'center'; g.font = '500 19px ' + FONT; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('go.hania360.com · מפה: OpenFreeMap, OpenStreetMap', W / 2, H - 12);
+    g.textAlign = 'center'; g.font = '500 19px ' + FONT; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('travel.hania360.com · מפה: OpenFreeMap, OpenStreetMap', W / 2, H - 12);
   }
   // a day: the route drawn stop by stop over the map, and a postcard of each place as the line reaches it
   function dayScene(g, sc, ms) {
@@ -951,7 +951,7 @@
     var top = g.createLinearGradient(0, 0, 0, 230); top.addColorStop(0, 'rgba(6,19,29,.9)'); top.addColorStop(1, 'rgba(6,19,29,0)'); g.fillStyle = top; g.fillRect(0, 0, W, 230);
     var x = sc.dl.x; g.textAlign = 'right'; g.fillStyle = '#fff'; g.font = '800 60px ' + FONT; g.fillText(x.short || ('יום ' + (sc.dl.i + 1)), W - 44, 100);
     g.font = '600 30px ' + FONT; g.fillStyle = '#D3DFF0'; g.fillText((x.label || '').replace(/^יום \d+\s*·\s*/, '') + (x.label ? ', ' : '') + n + ' עצירות ב' + J.data.dest.n, W - 44, 146);
-    g.textAlign = 'left'; g.font = '800 28px ' + FONT; g.fillStyle = '#FFB23F'; g.fillText('HaniaGo', 44, 96);
+    g.textAlign = 'left'; g.font = '800 28px ' + FONT; g.fillStyle = '#FFB23F'; g.fillText('HaniaTravel', 44, 96);
     // the postcard of the place just reached
     var pc = part >= 0.98 ? cur : cur - 1;
     if (pc >= 1) {
@@ -973,7 +973,7 @@
       if (img2 && ph) { g.font = '500 16px ' + FONT; g.fillStyle = '#6B8189'; g.fillText(wrap(g, credLine(ph), tw, 1)[0], rx, cy + ch - 18); }
       g.globalAlpha = 1;
     }
-    g.textAlign = 'center'; g.font = '500 19px ' + FONT; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('go.hania360.com · מפה: OpenFreeMap, OpenStreetMap', W / 2, H - 12);
+    g.textAlign = 'center'; g.font = '500 19px ' + FONT; g.fillStyle = 'rgba(255,255,255,.85)'; g.fillText('travel.hania360.com · מפה: OpenFreeMap, OpenStreetMap', W / 2, H - 12);
   }
   var FIX = null;
   function fixMp4(blob) {
@@ -981,7 +981,7 @@
     return FIX.then(function () { return blob.arrayBuffer(); }).then(function (ab) { var o = window.Mp4Fix && window.Mp4Fix.defrag(ab); return o ? new Blob([o], { type: 'video/mp4' }) : blob; }).catch(function () { return blob; });
   }
   function done(blob, type) {
-    var mp4 = /mp4/.test(type), name = 'HaniaGo-הטיול-ל' + J.data.dest.n + (mp4 ? '.mp4' : '.webm'), url = URL.createObjectURL(blob), file = null;
+    var mp4 = /mp4/.test(type), name = 'HaniaTravel-הטיול-ל' + J.data.dest.n + (mp4 ? '.mp4' : '.webm'), url = URL.createObjectURL(blob), file = null;
     try { file = new File([blob], name, { type: blob.type }); } catch (e) {}
     var share = !!(file && navigator.canShare && navigator.canShare({ files: [file] }));
     J.urls = (J.urls || []).concat(url);

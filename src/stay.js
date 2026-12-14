@@ -83,7 +83,7 @@ export function nearList(p, groups) {
 }
 
 /* ---- map lookups ---- */
-const UA = { 'user-agent': 'HaniaGo/1.0 (https://go.hania360.com)', 'accept-language': 'he,en' };
+const UA = { 'user-agent': 'HaniaTravel/1.0 (https://travel.hania360.com)', 'accept-language': 'he,en' };
 async function getJson(u, init = {}, ms = 9000) {
   try { const r = await fetch(u, { ...init, headers: { ...UA, ...(init.headers || {}) }, signal: AbortSignal.timeout(ms) }); return r.ok ? await r.json() : null; } catch { return null; }
 }

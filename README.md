@@ -1,4 +1,4 @@
-# HaniaGo
+# HaniaTravel
 
 תכנון וליווי של טיול משפחתי: משפחה ויעד, טיסה, יציאה מהבית, מסלול יומי, תקציב, שיתוף וקהילה.
 
@@ -9,7 +9,7 @@
 
 ## פריסה
 
-כל דחיפה ל-`main` מריצה בדיקות ואז פורסת ל-Cloudflare. הפריסה יוצרת את מסד הנתונים `haniago` אם הוא לא קיים.
+כל דחיפה ל-`main` מריצה בדיקות ואז פורסת ל-Cloudflare. הפריסה יוצרת את מסד הנתונים `haniatravel` אם הוא לא קיים.
 
 צריך להגדיר פעם אחת ב-GitHub, תחת Settings, Secrets and variables, Actions:
 
@@ -18,7 +18,7 @@
 | `CLOUDFLARE_API_TOKEN` | Cloudflare, My Profile, API Tokens. הרשאות עריכה ל-Workers Scripts, ל-D1 ול-Workers AI |
 | `CLOUDFLARE_ACCOUNT_ID` | מופיע בעמוד Workers בחשבון |
 
-אחרי הפריסה הראשונה מוסיפים דומיין ב-Cloudflare: ה-Worker `haniago`, Settings, Domains and Routes.
+אחרי הפריסה הראשונה מוסיפים דומיין ב-Cloudflare: ה-Worker `haniatravel`, Settings, Domains and Routes.
 
 ## מקורות מידע
 

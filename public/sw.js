@@ -1,6 +1,6 @@
 // Network first, so a new version shows up on the next load; the cache is only the offline fallback.
-const CACHE = 'haniago-v27';
-const SHARED = 'haniago-shared';
+const CACHE = 'haniatravel-v27';
+const SHARED = 'haniatravel-shared';
 self.addEventListener('install', (e) => { self.skipWaiting(); e.waitUntil(caches.open(CACHE).then((c) => c.addAll(['/', '/icons/icon-192.png']))); });
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE && k !== SHARED).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {
@@ -12,7 +12,7 @@ self.addEventListener('fetch', (e) => {
   e.respondWith(fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('/'))));
 });
 
-// Something was shared to HaniaGo from another app. Photos are kept on the phone for the trip video page;
+// Something was shared to HaniaTravel from another app. Photos are kept on the phone for the trip video page;
 // a link or text (a place from Google Maps) opens the app the way it always did.
 async function shareIn(req) {
   let fd; try { fd = await req.formData(); } catch { return Response.redirect('/', 303); }
@@ -35,7 +35,7 @@ self.addEventListener('push', (e) => {
       const r = await fetch('/api/push/msg', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ endpoint: sub && sub.endpoint }) });
       m = r.ok ? await r.json() : null;
     } catch { m = null; }
-    if (!m || !m.title) m = { title: 'HaniaGo', body: 'יש עדכון לטיול שלכם.', url: '/' };
+    if (!m || !m.title) m = { title: 'HaniaTravel', body: 'יש עדכון לטיול שלכם.', url: '/' };
     await self.registration.showNotification(m.title, { body: m.body, icon: '/icons/icon-192.png', badge: '/icons/icon-192.png', lang: 'he', dir: 'rtl', data: { url: m.url || '/' } });
   })());
 });

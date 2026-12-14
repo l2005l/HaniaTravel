@@ -1,5 +1,5 @@
 // Flight price alerts. A person picks a destination and dates, and a price per traveller;
-// HaniaGo checks the cached Travelpayouts prices a few times a day and sends a push
+// HaniaTravel checks the cached Travelpayouts prices a few times a day and sends a push
 // (and, with a Hania360 account, a line in Hania Today) when the price drops to it.
 //
 // Every alert (up to MAX) is bought with Hania points: it needs a Hania360 account and enough
